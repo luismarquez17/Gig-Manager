@@ -319,16 +319,49 @@
     }, 300);
   }
 
+  window.__seenNotifIds = window.__seenNotifIds || {};
+
+  window.handleIncomingAppNotification = function(notifId, soundType, title, msg, url) {
+    var key = String(notifId || '');
+    var allMatching = key ? document.querySelectorAll('#toast-container [data-notif-id="' + key + '"]') : [];
+
+    // Si ya procesamos este notifId en esta sesión, eliminar cualquier clon recién insertado y abortar
+    if (key && window.__seenNotifIds[key]) {
+      if (allMatching.length > 1) {
+        for (var i = 1; i < allMatching.length; i++) {
+          allMatching[i].remove();
+        }
+      }
+      return;
+    }
+
+    if (key) {
+      window.__seenNotifIds[key] = true;
+    }
+
+    if (typeof playNotificationSound === 'function') { playNotificationSound(soundType); }
+    if (typeof sendDeviceNotification === 'function') { sendDeviceNotification(title, msg, { url: url }); }
+    if (typeof updateUnreadBadge === 'function') { updateUnreadBadge(1); }
+
+    if (allMatching.length > 0) {
+      // Si por alguna razón llegaron varios a la vez, dejar solo el primero
+      for (var j = 1; j < allMatching.length; j++) {
+        allMatching[j].remove();
+      }
+      initAppToast(allMatching[0]);
+    }
+  };
+
   function initAppToast(toast) {
     if (!toast || toast.getAttribute('data-initialized') === '1') return;
     toast.setAttribute('data-initialized', '1');
 
-    // Deduplicación en tiempo real en el cliente
+    // Deduplicación en tiempo real en el cliente (siempre conserva el primero, elimina copias extra)
     var notifId = toast.getAttribute('data-notif-id');
     if (notifId) {
       var duplicates = document.querySelectorAll('#toast-container [data-notif-id="' + notifId + '"]');
       if (duplicates.length > 1) {
-        for (var i = 0; i < duplicates.length - 1; i++) {
+        for (var i = 1; i < duplicates.length; i++) {
           duplicates[i].remove();
         }
       }

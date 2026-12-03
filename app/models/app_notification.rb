@@ -235,11 +235,12 @@ class AppNotification < ApplicationRecord
           <div class="app-toast-bar"></div>
         </div>
         <script>
-          if (typeof playNotificationSound === 'function') { playNotificationSound('#{sound_type}'); }
-          if (typeof sendDeviceNotification === 'function') { sendDeviceNotification('#{clean_title}', '#{clean_msg}', { url: '#{url_link}' }); }
-          if (typeof updateUnreadBadge === 'function') { updateUnreadBadge(1); }
-          var el = document.getElementById('toast-notif-#{id}');
-          if (el && typeof initAppToast === 'function') { initAppToast(el); }
+          if (typeof window.handleIncomingAppNotification === 'function') {
+            window.handleIncomingAppNotification(#{id}, '#{sound_type}', '#{clean_title}', '#{clean_msg}', '#{url_link}');
+          } else {
+            var el = document.getElementById('toast-notif-#{id}');
+            if (el && typeof initAppToast === 'function') { initAppToast(el); }
+          }
         </script>
       HTML
 

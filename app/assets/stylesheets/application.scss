@@ -1212,7 +1212,16 @@ html, body {
   gap: 12px;
   pointer-events: none;
   max-width: 420px;
-  width: calc(100vw - 32px);
+  width: calc(100vw - 40px);
+
+  @media (max-width: 768px) {
+    top: calc(68px + constant(safe-area-inset-top, 0px)) !important;
+    top: calc(68px + env(safe-area-inset-top, 0px)) !important;
+    left: max(12px, env(safe-area-inset-left, 12px)) !important;
+    right: max(12px, env(safe-area-inset-right, 12px)) !important;
+    width: auto !important;
+    max-width: none !important;
+  }
 
   .app-toast {
     pointer-events: all;

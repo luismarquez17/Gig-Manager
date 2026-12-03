@@ -256,7 +256,7 @@ module Companies
 
       msg = "¡Hola! Te recordamos con mucho cariño que a tu ciclo de 30 días en Gig Manager le quedan #{days_str} (finaliza el #{exp_date}). Puedes renovar tu plan con total tranquilidad para que tu equipo continúe sin interrupciones. Recuerda que todos los datos, eventos y balances de tu empresa están y seguirán estando 100% seguros y respaldados con nosotros. ✨"
 
-      notif = AppNotification.create!(
+      AppNotification.create!(
         company_id: id,
         target_area: :leaders,
         notification_type: :general,
@@ -264,7 +264,6 @@ module Companies
         message: msg,
         action_url: "/subscriptions"
       )
-      notif.broadcast_notification rescue nil
 
       leaders.each do |leader|
         UserMailer.trial_expiring_reminder(leader).deliver_later rescue nil
@@ -276,7 +275,7 @@ module Companies
 
       msg = "Tu ciclo de 30 días ha concluido, pero no te preocupes: cuentas con 3 días de gracia (hasta el #{grace_deadline}) para registrar tu pago con calma antes de suspender el servicio. Queremos darte la total tranquilidad de que todos tus datos, eventos y personal están completamente a salvo y seguirán aquí tal como los dejaste."
 
-      notif = AppNotification.create!(
+      AppNotification.create!(
         company_id: id,
         target_area: :leaders,
         notification_type: :urgent,
@@ -284,7 +283,6 @@ module Companies
         message: msg,
         action_url: "/subscriptions"
       )
-      notif.broadcast_notification rescue nil
     end
 
     def suspend_for_non_payment!
@@ -292,7 +290,7 @@ module Companies
 
       msg = "El período de gracia de 3 días ha vencido y el acceso al servicio ha sido temporalmente suspendido por pago pendiente. ¡Ojo! Todos tus datos siguen 100% seguros e intactos en la plataforma. En cuanto reactives tu suscripción con tu pago, encontrarás todo exactamente donde lo dejaste."
 
-      notif = AppNotification.create!(
+      AppNotification.create!(
         company_id: id,
         target_area: :leaders,
         notification_type: :urgent,
@@ -300,7 +298,6 @@ module Companies
         message: msg,
         action_url: "/subscriptions"
       )
-      notif.broadcast_notification rescue nil
     end
 
     def plan_tier_name
