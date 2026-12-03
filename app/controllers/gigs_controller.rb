@@ -213,6 +213,8 @@ class GigsController < ApplicationController
         ) rescue nil
       end
 
+      process_initial_staff_assignments!
+
       if params[:client_quote_id].present?
         quote = current_company.client_quotes.find_by(id: params[:client_quote_id])
         if quote
@@ -260,6 +262,67 @@ class GigsController < ApplicationController
 
   def set_gig
     @gig = current_company.gigs.find(params[:id])
+  end
+
+  def process_initial_staff_assignments!
+    entries = params[:staff_entries]
+    return if entries.blank?
+
+    entries_list = entries.respond_to?(:values) ? entries.values : Array(entries)
+    date_formatted = @gig.date ? @gig.date.strftime("%d/%m/%Y") : "próximamente"
+    client_name = @gig.client&.name || "Cliente"
+
+    entries_list.each do |entry|
+      user = if entry[:user_id].present?
+               current_company.users.find_by(id: entry[:user_id])
+             elsif entry[:eventual_name].present?
+               User.create_eventual_worker!(
+                 company: current_company,
+                 name: entry[:eventual_name].to_s.strip,
+                 role: entry[:eventual_role].presence || 'staff',
+                 phone: entry[:eventual_phone].presence
+               )
+             end
+
+      next unless user && (user.staff? || user.leader? || user.musician?)
+
+      agreed_amount = entry[:agreed_amount].to_s.tr(',', '.').to_f
+      paid_amount = entry[:paid_amount].to_s.tr(',', '.').to_f
+
+      assignment = @gig.staff_assignments.find_or_initialize_by(user_id: user.id)
+      is_new = assignment.new_record?
+      assignment.agreed_amount = agreed_amount
+      assignment.save!
+
+      if paid_amount > 0
+        current_company.employee_payments.create!(
+          user: user,
+          gig: @gig,
+          amount: paid_amount,
+          expected_amount: agreed_amount,
+          currency: @gig.currency.presence || "USD",
+          date_paid: Date.today,
+          payment_method: entry[:payment_method].presence || "Efectivo",
+          status: 'approved',
+          funding_source: 'payroll_fund',
+          notes: "Pago registrado al crear el evento."
+        ) rescue nil
+      end
+
+      if is_new && !user.eventual?
+        target_area = user.musician? ? 'musicians' : 'staffs'
+        AppNotification.create(
+          company: @gig.company,
+          sender: current_user,
+          recipient: user,
+          target_area: target_area,
+          notification_type: 'gig_alert',
+          title: "🎸 Has sido asignado a un evento",
+          message: "Fuiste asignado al show de '#{client_name}' para la fecha #{date_formatted} en #{@gig.location.presence || 'Ubicación por confirmar'}.",
+          action_url: "/my_gigs"
+        ) rescue nil
+      end
+    end
   end
 
   def gig_params

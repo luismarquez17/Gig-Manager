@@ -151,6 +151,9 @@
           </div>
         </div>
       </div>
+      <% if current_user.leader? || current_user.superadmin? %>
+        <%= render 'gigs/partials/new_gig_staff_fields' %>
+      <% end %>
     <% end %>
 
     <div style="display: flex; flex-direction: column; gap: 12px;">

@@ -1,0 +1,214 @@
+<%# --- ASIGNACIÓN DE TRABAJADORES Y PAGOS AL CREAR EL EVENTO --- %>
+<% workers_list = current_company.users.workers.order(:is_eventual, :name, :email) %>
+<div id="new-gig-staff-section" style="margin-bottom: 25px; background: #f8fafc; padding: 20px; border-radius: 16px; border: 1.5px solid #cbd5e1;">
+  <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
+    <label style="font-weight: 800; color: #1e293b; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; margin: 0;">
+      <span>👷</span> <%= company_term(:assigned_workers_title, (venue_mode? ? 'Asignar Trabajadores y Pagos' : 'Asignar Trabajadores / Músicos y Pagos')) %>
+    </label>
+    <div id="new-gig-staff-totals" style="font-size: 0.82rem; font-weight: 700; color: #475569; background: white; padding: 5px 12px; border-radius: 99px; border: 1px solid #e2e8f0;">
+      Acordado: <span id="new-gig-total-agreed" style="color: #1e293b;">$0.00</span> • Pagado: <span id="new-gig-total-paid" style="color: #059669;">$0.00</span>
+    </div>
+  </div>
+
+  <p style="margin: 0 0 14px 0; font-size: 0.85rem; color: #64748b; line-height: 1.4;">
+    Asigna aquí al personal del <%= venue_mode? ? 'evento' : 'show' %>, define cuánto cobrará cada uno y, si ya les abonaste o pagaste, regístralo de una vez sin tener que volver a editar después.
+  </p>
+
+  <%# Selector rápido de trabajador existente + botón eventual %>
+  <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px;">
+    <select id="new-gig-worker-picker" style="flex: 1.4; min-width: 220px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: white; font-size: 0.92rem; color: #0f172a; outline: none;">
+      <option value="">-- Seleccionar trabajador / músico --</option>
+      <% workers_list.each do |w| %>
+        <option value="<%= w.id %>"
+                data-name="<%= j(w.display_name) %>"
+                data-role="<%= j(w.role.to_s.capitalize) %>"
+                data-eventual="<%= w.eventual? %>">
+          <%= w.eventual? ? "⚡ #{w.display_name} (Eventual - #{w.role.to_s.capitalize})" : "#{w.display_name} (#{w.role.to_s.capitalize})" %>
+        </option>
+      <% end %>
+    </select>
+
+    <button type="button" onclick="addSelectedWorkerRow()" style="background: #2563eb; color: white; border: none; padding: 10px 16px; border-radius: 10px; font-weight: 800; font-size: 0.88rem; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);">
+      ➕ Agregar
+    </button>
+
+    <button type="button" onclick="addEventualWorkerRow()" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 10px 14px; border-radius: 10px; font-weight: 800; font-size: 0.84rem; cursor: pointer; white-space: nowrap;">
+      ⚡ + Eventual Rápido
+    </button>
+  </div>
+
+  <%# Contenedor de filas agregadas %>
+  <div id="new-gig-staff-rows" style="display: flex; flex-direction: column; gap: 10px;"></div>
+
+  <div id="new-gig-staff-empty" style="text-align: center; padding: 14px; border-radius: 10px; border: 1px dashed #cbd5e1; color: #94a3b8; font-size: 0.85rem; font-style: italic;">
+    Aún no has agregado trabajadores. Selecciona uno arriba o crea un eventual rápido si deseas asignarlos ahora.
+  </div>
+</div>
+
+<script>
+  (function() {
+    let staffRowCounter = 0;
+
+    function parseMoney(val) {
+      if (!val) return 0;
+      const cleaned = String(val).replace(',', '.').replace(/[^0-9.]/g, '');
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? 0 : num;
+    }
+
+    window.recalcNewGigStaffTotals = function() {
+      let totalAgreed = 0;
+      let totalPaid = 0;
+
+      document.querySelectorAll('#new-gig-staff-rows .staff-entry-row').forEach(function(row) {
+        const agreedInput = row.querySelector('.staff-agreed-input');
+        const paidInput = row.querySelector('.staff-paid-input');
+        const methodWrap = row.querySelector('.staff-payment-method-wrap');
+
+        const agreed = parseMoney(agreedInput ? agreedInput.value : 0);
+        const paid = parseMoney(paidInput ? paidInput.value : 0);
+
+        totalAgreed += agreed;
+        totalPaid += paid;
+
+        if (methodWrap) {
+          methodWrap.style.opacity = paid > 0 ? '1' : '0.55';
+        }
+      });
+
+      const agreedEl = document.getElementById('new-gig-total-agreed');
+      const paidEl = document.getElementById('new-gig-total-paid');
+      if (agreedEl) agreedEl.textContent = '$' + totalAgreed.toFixed(2);
+      if (paidEl) paidEl.textContent = '$' + totalPaid.toFixed(2);
+
+      const emptyEl = document.getElementById('new-gig-staff-empty');
+      const rowsEl = document.getElementById('new-gig-staff-rows');
+      if (emptyEl && rowsEl) {
+        emptyEl.style.display = rowsEl.children.length > 0 ? 'none' : 'block';
+      }
+    };
+
+    window.removeNewGigStaffRow = function(btn) {
+      const row = btn.closest('.staff-entry-row');
+      if (row) row.remove();
+      window.recalcNewGigStaffTotals();
+    };
+
+    window.addSelectedWorkerRow = function() {
+      const picker = document.getElementById('new-gig-worker-picker');
+      if (!picker || !picker.value) {
+        alert('Selecciona primero un trabajador o músico de la lista.');
+        return;
+      }
+
+      const userId = picker.value;
+      const existing = document.querySelector('#new-gig-staff-rows input[data-existing-user-id="' + userId + '"]');
+      if (existing) {
+        alert('Este trabajador ya está agregado en la lista.');
+        return;
+      }
+
+      const opt = picker.options[picker.selectedIndex];
+      const name = opt.getAttribute('data-name') || opt.text;
+      const role = opt.getAttribute('data-role') || '';
+      const isEventual = opt.getAttribute('data-eventual') === 'true';
+
+      const idx = staffRowCounter++;
+      const badgeHtml = isEventual
+        ? '<span style="font-size: 0.7rem; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">⚡ Eventual</span>'
+        : '<span style="font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: #e0e7ff; color: #3730a3;">' + role + '</span>';
+
+      const html = `
+        <div class="staff-entry-row" style="background: ${isEventual ? '#fffbeb' : 'white'}; border: 1.5px solid ${isEventual ? '#fde68a' : '#e2e8f0'}; border-radius: 12px; padding: 14px;">
+          <input type="hidden" name="staff_entries[${idx}][user_id]" value="${userId}" data-existing-user-id="${userId}">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span style="font-size: 1.1rem;">${isEventual ? '⚡' : '👤'}</span>
+              <strong style="color: #0f172a; font-size: 0.95rem;">${name}</strong>
+              ${badgeHtml}
+            </div>
+            <button type="button" onclick="removeNewGigStaffRow(this)" title="Quitar de este evento" style="background: #fee2e2; color: #dc2626; border: none; width: 28px; height: 28px; border-radius: 8px; font-weight: 900; cursor: pointer; font-size: 0.85rem;">✕</button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+            <div>
+              <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #475569; margin-bottom: 4px;">💰 Pago Acordado ($ USD)</label>
+              <input type="number" step="0.01" min="0" name="staff_entries[${idx}][agreed_amount]" placeholder="0.00" oninput="recalcNewGigStaffTotals()" class="staff-agreed-input" style="width: 100%; padding: 9px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-weight: 700; font-size: 0.92rem; box-sizing: border-box;">
+            </div>
+            <div>
+              <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #047857; margin-bottom: 4px;">💵 Pagado / Anticipo ($ USD)</label>
+              <input type="number" step="0.01" min="0" name="staff_entries[${idx}][paid_amount]" placeholder="0.00" oninput="recalcNewGigStaffTotals()" class="staff-paid-input" style="width: 100%; padding: 9px 10px; border: 1.5px solid #a7f3d0; border-radius: 8px; font-weight: 700; font-size: 0.92rem; color: #047857; background: #f0fdf4; box-sizing: border-box;">
+            </div>
+            <div class="staff-payment-method-wrap" style="opacity: 0.55; transition: opacity 0.15s;">
+              <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #475569; margin-bottom: 4px;">💳 Método (si pagó)</label>
+              <select name="staff_entries[${idx}][payment_method]" style="width: 100%; padding: 9px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem; background: white; box-sizing: border-box;">
+                <option value="Efectivo">Efectivo</option>
+                <option value="Pago Móvil">Pago Móvil</option>
+                <option value="Zelle">Zelle</option>
+                <option value="Transferencia Bancaria">Transferencia</option>
+                <option value="Binance USDT">Binance USDT</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('new-gig-staff-rows').insertAdjacentHTML('beforeend', html);
+      picker.value = '';
+      window.recalcNewGigStaffTotals();
+    };
+
+    window.addEventualWorkerRow = function() {
+      const idx = staffRowCounter++;
+      const html = `
+        <div class="staff-entry-row" style="background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 12px; padding: 14px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 6px; font-weight: 800; color: #92400e; font-size: 0.9rem;">
+              <span>⚡</span> <span>Nuevo Trabajador Eventual</span>
+            </div>
+            <button type="button" onclick="removeNewGigStaffRow(this)" title="Quitar" style="background: #fee2e2; color: #dc2626; border: none; width: 28px; height: 28px; border-radius: 8px; font-weight: 900; cursor: pointer; font-size: 0.85rem;">✕</button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px;">
+            <div>
+              <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #78350f; margin-bottom: 4px;">Nombre / Apodo *</label>
+              <input type="text" name="staff_entries[${idx}][eventual_name]" required placeholder="Ej: Pedro Mesonero / DJ" style="width: 100%; padding: 8px 10px; border: 1.5px solid #fcd34d; border-radius: 8px; font-size: 0.9rem; background: white; box-sizing: border-box;">
+            </div>
+            <div>
+              <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #78350f; margin-bottom: 4px;">Rol / Función</label>
+              <select name="staff_entries[${idx}][eventual_role]" style="width: 100%; padding: 8px 10px; border: 1.5px solid #fcd34d; border-radius: 8px; font-size: 0.9rem; background: white; box-sizing: border-box;">
+                <option value="staff">Staff (Técnico / Salón)</option>
+                <option value="musician">Músico / Artista</option>
+              </select>
+            </div>
+            <div>
+              <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #78350f; margin-bottom: 4px;">Teléfono (Opcional)</label>
+              <input type="tel" name="staff_entries[${idx}][eventual_phone]" placeholder="04121234567" style="width: 100%; padding: 8px 10px; border: 1.5px solid #fcd34d; border-radius: 8px; font-size: 0.9rem; background: white; box-sizing: border-box;">
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+            <div>
+              <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #475569; margin-bottom: 4px;">💰 Pago Acordado ($ USD)</label>
+              <input type="number" step="0.01" min="0" name="staff_entries[${idx}][agreed_amount]" placeholder="0.00" oninput="recalcNewGigStaffTotals()" class="staff-agreed-input" style="width: 100%; padding: 9px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-weight: 700; font-size: 0.92rem; background: white; box-sizing: border-box;">
+            </div>
+            <div>
+              <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #047857; margin-bottom: 4px;">💵 Pagado / Anticipo ($ USD)</label>
+              <input type="number" step="0.01" min="0" name="staff_entries[${idx}][paid_amount]" placeholder="0.00" oninput="recalcNewGigStaffTotals()" class="staff-paid-input" style="width: 100%; padding: 9px 10px; border: 1.5px solid #a7f3d0; border-radius: 8px; font-weight: 700; font-size: 0.92rem; color: #047857; background: #f0fdf4; box-sizing: border-box;">
+            </div>
+            <div class="staff-payment-method-wrap" style="opacity: 0.55; transition: opacity 0.15s;">
+              <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #475569; margin-bottom: 4px;">💳 Método (si pagó)</label>
+              <select name="staff_entries[${idx}][payment_method]" style="width: 100%; padding: 9px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem; background: white; box-sizing: border-box;">
+                <option value="Efectivo">Efectivo</option>
+                <option value="Pago Móvil">Pago Móvil</option>
+                <option value="Zelle">Zelle</option>
+                <option value="Transferencia Bancaria">Transferencia</option>
+                <option value="Binance USDT">Binance USDT</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('new-gig-staff-rows').insertAdjacentHTML('beforeend', html);
+      window.recalcNewGigStaffTotals();
+    };
+  })();
+</script>
