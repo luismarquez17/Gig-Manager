@@ -170,6 +170,8 @@ Rails.application.routes.draw do
     end
   end
 
+  resources :staff_combos, only: [:index, :create, :destroy]
+
   resources :gigs, only: [:index, :new, :create, :destroy, :show, :edit, :update] do
     member do
       get :load_in_checklist

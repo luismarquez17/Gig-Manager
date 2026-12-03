@@ -1,23 +1,50 @@
-<%# --- ASIGNACIÓN DE TRABAJADORES Y PAGOS AL CREAR EL EVENTO --- %>
+<%# --- ASIGNACIÓN DE TRABAJADORES Y COMBOS DE BANDA AL CREAR EL EVENTO --- %>
 <% workers_list = current_company.users.workers.order(:is_eventual, :name, :email) %>
+<% saved_combos = current_company.staff_combos.includes(staff_combo_members: :user).order(:name) %>
+
 <div id="new-gig-staff-section" style="margin-bottom: 25px; background: #f8fafc; padding: 20px; border-radius: 16px; border: 1.5px solid #cbd5e1;">
   <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
     <label style="font-weight: 800; color: #1e293b; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; margin: 0;">
       <span>👷</span> <%= company_term(:assigned_workers_title, (venue_mode? ? 'Asignar Trabajadores y Pagos' : 'Asignar Trabajadores / Músicos y Pagos')) %>
     </label>
-    <div id="new-gig-staff-totals" style="font-size: 0.82rem; font-weight: 700; color: #475569; background: white; padding: 5px 12px; border-radius: 99px; border: 1px solid #e2e8f0;">
-      Acordado: <span id="new-gig-total-agreed" style="color: #1e293b;">$0.00</span> • Pagado: <span id="new-gig-total-paid" style="color: #059669;">$0.00</span>
+    <div id="new-gig-staff-totals" style="font-size: 0.84rem; font-weight: 800; color: #1e293b; background: white; padding: 5px 14px; border-radius: 99px; border: 1px solid #cbd5e1;">
+      Total Acordado: <span id="new-gig-total-agreed" style="color: #2563eb;">$0.00</span>
     </div>
   </div>
 
   <p style="margin: 0 0 14px 0; font-size: 0.85rem; color: #64748b; line-height: 1.4;">
-    Asigna aquí al personal del <%= venue_mode? ? 'evento' : 'show' %>, define cuánto cobrará cada uno y, si ya les abonaste o pagaste, regístralo de una vez sin tener que volver a editar después.
+    Selecciona un <strong>Combo de Banda</strong> ya guardado para asignar a todo el grupo con sus pagos preestablecidos, o arma la lista manualmente y guárdala como combo para futuros eventos.
   </p>
 
-  <%# Selector rápido de trabajador existente + botón eventual %>
+  <%# --- BARRA DE COMBO DE BANDA GUARDADO --- %>
+  <div style="background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%); border: 1.5px solid #c7d2fe; border-radius: 12px; padding: 14px; margin-bottom: 14px;">
+    <label style="display: block; font-size: 0.8rem; font-weight: 800; color: #3730a3; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px;">
+      🎸 Combo de Banda / Grupo Guardado
+    </label>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+      <select id="new-gig-combo-picker" onchange="onComboPickerChange()" style="flex: 1.5; min-width: 220px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #a5b4fc; background: white; font-size: 0.92rem; font-weight: 700; color: #1e1b4b; outline: none;">
+        <option value="">-- Elegir combo de banda guardado --</option>
+        <% saved_combos.each do |combo| %>
+          <option value="<%= combo.id %>">
+            🎸 <%= combo.name %> (<%= combo.staff_combo_members.size %> integrantes • $<%= number_with_precision(combo.total_agreed_amount, precision: 2) %>)
+          </option>
+        <% end %>
+      </select>
+
+      <button type="button" onclick="applySelectedCombo()" style="background: #4f46e5; color: white; border: none; padding: 10px 16px; border-radius: 10px; font-weight: 800; font-size: 0.88rem; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);">
+        ⚡ Aplicar Combo
+      </button>
+
+      <button type="button" id="delete-combo-btn" onclick="deleteSelectedCombo()" style="display: none; background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; padding: 10px 12px; border-radius: 10px; font-weight: 800; font-size: 0.84rem; cursor: pointer; white-space: nowrap;" title="Eliminar este combo guardado">
+        🗑️
+      </button>
+    </div>
+  </div>
+
+  <%# --- SELECTOR INDIVIDUAL DE TRABAJADOR + EVENTUAL --- %>
   <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px;">
     <select id="new-gig-worker-picker" style="flex: 1.4; min-width: 220px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: white; font-size: 0.92rem; color: #0f172a; outline: none;">
-      <option value="">-- Seleccionar trabajador / músico --</option>
+      <option value="">-- Agregar trabajador / músico individual --</option>
       <% workers_list.each do |w| %>
         <option value="<%= w.id %>"
                 data-name="<%= j(w.display_name) %>"
@@ -37,17 +64,40 @@
     </button>
   </div>
 
-  <%# Contenedor de filas agregadas %>
+  <%# --- CONTENEDOR DE FILAS AGREGADAS --- %>
   <div id="new-gig-staff-rows" style="display: flex; flex-direction: column; gap: 10px;"></div>
 
   <div id="new-gig-staff-empty" style="text-align: center; padding: 14px; border-radius: 10px; border: 1px dashed #cbd5e1; color: #94a3b8; font-size: 0.85rem; font-style: italic;">
-    Aún no has agregado trabajadores. Selecciona uno arriba o crea un eventual rápido si deseas asignarlos ahora.
+    Aún no has agregado trabajadores. Elige un Combo de Banda arriba o agrega músicos individualmente.
+  </div>
+
+  <%# --- GUARDAR LISTA ACTUAL COMO COMBO DE BANDA --- %>
+  <div id="save-combo-bar" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px dashed #cbd5e1;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <button type="button" id="toggle-save-combo-btn" onclick="toggleSaveComboBox()" style="background: white; color: #4f46e5; border: 1.5px solid #a5b4fc; padding: 8px 14px; border-radius: 10px; font-weight: 800; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+        <span>💾</span> <span>Guardar esta lista como Combo de Banda</span>
+      </button>
+      <span id="save-combo-status" style="font-size: 0.82rem; font-weight: 700; display: none;"></span>
+    </div>
+
+    <div id="save-combo-form-box" style="display: none; margin-top: 10px; background: white; border: 1.5px solid #a5b4fc; border-radius: 12px; padding: 12px;">
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+        <input type="text" id="new-combo-name-input" placeholder="Nombre del combo (ej: Marquez Música)" style="flex: 1; min-width: 200px; padding: 9px 12px; border-radius: 8px; border: 1.5px solid #cbd5e1; font-size: 0.9rem; outline: none;">
+        <button type="button" onclick="saveCurrentAsCombo()" style="background: #10b981; color: white; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 800; font-size: 0.86rem; cursor: pointer;">
+          ✅ Guardar Combo
+        </button>
+        <button type="button" onclick="toggleSaveComboBox(false)" style="background: #f1f5f9; color: #475569; border: none; padding: 9px 12px; border-radius: 8px; font-weight: 700; font-size: 0.84rem; cursor: pointer;">
+          Cancelar
+        </button>
+      </div>
+    </div>
   </div>
 </div>
 
 <script>
   (function() {
     let staffRowCounter = 0;
+    const SAVED_COMBOS = <%= raw saved_combos.map(&:as_json_payload).index_by { |c| c[:id].to_s }.to_json %>;
 
     function parseMoney(val) {
       if (!val) return 0;
@@ -56,36 +106,32 @@
       return isNaN(num) ? 0 : num;
     }
 
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     window.recalcNewGigStaffTotals = function() {
       let totalAgreed = 0;
-      let totalPaid = 0;
+      const rowsEl = document.getElementById('new-gig-staff-rows');
+      const rows = rowsEl ? rowsEl.querySelectorAll('.staff-entry-row') : [];
 
-      document.querySelectorAll('#new-gig-staff-rows .staff-entry-row').forEach(function(row) {
+      rows.forEach(function(row) {
         const agreedInput = row.querySelector('.staff-agreed-input');
-        const paidInput = row.querySelector('.staff-paid-input');
-        const methodWrap = row.querySelector('.staff-payment-method-wrap');
-
-        const agreed = parseMoney(agreedInput ? agreedInput.value : 0);
-        const paid = parseMoney(paidInput ? paidInput.value : 0);
-
-        totalAgreed += agreed;
-        totalPaid += paid;
-
-        if (methodWrap) {
-          methodWrap.style.opacity = paid > 0 ? '1' : '0.55';
-        }
+        totalAgreed += parseMoney(agreedInput ? agreedInput.value : 0);
       });
 
       const agreedEl = document.getElementById('new-gig-total-agreed');
-      const paidEl = document.getElementById('new-gig-total-paid');
       if (agreedEl) agreedEl.textContent = '$' + totalAgreed.toFixed(2);
-      if (paidEl) paidEl.textContent = '$' + totalPaid.toFixed(2);
 
       const emptyEl = document.getElementById('new-gig-staff-empty');
-      const rowsEl = document.getElementById('new-gig-staff-rows');
-      if (emptyEl && rowsEl) {
-        emptyEl.style.display = rowsEl.children.length > 0 ? 'none' : 'block';
-      }
+      const saveBar = document.getElementById('save-combo-bar');
+      if (emptyEl) emptyEl.style.display = rows.length > 0 ? 'none' : 'block';
+      if (saveBar) saveBar.style.display = rows.length > 0 ? 'block' : 'none';
     };
 
     window.removeNewGigStaffRow = function(btn) {
@@ -93,6 +139,49 @@
       if (row) row.remove();
       window.recalcNewGigStaffTotals();
     };
+
+    function appendExistingWorkerRow(userId, name, role, isEventual, presetAmount) {
+      const existing = document.querySelector('#new-gig-staff-rows input[data-existing-user-id="' + userId + '"]');
+      if (existing) {
+        // Si ya existe y viene de un combo con monto, actualizamos el monto acordado
+        if (presetAmount !== null && presetAmount !== undefined) {
+          const row = existing.closest('.staff-entry-row');
+          const agreedInput = row ? row.querySelector('.staff-agreed-input') : null;
+          if (agreedInput) agreedInput.value = Number(presetAmount).toFixed(2);
+        }
+        return false;
+      }
+
+      const idx = staffRowCounter++;
+      const badgeHtml = isEventual
+        ? '<span style="font-size: 0.7rem; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">⚡ Eventual</span>'
+        : '<span style="font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: #e0e7ff; color: #3730a3;">' + escapeHtml(role) + '</span>';
+
+      const amountVal = (presetAmount !== null && presetAmount !== undefined && Number(presetAmount) > 0)
+        ? Number(presetAmount).toFixed(2)
+        : '';
+
+      const html = `
+        <div class="staff-entry-row" style="background: ${isEventual ? '#fffbeb' : 'white'}; border: 1.5px solid ${isEventual ? '#fde68a' : '#e2e8f0'}; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+          <input type="hidden" name="staff_entries[${idx}][user_id]" value="${escapeHtml(userId)}" data-existing-user-id="${escapeHtml(userId)}">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 180px; flex: 1;">
+            <span style="font-size: 1.1rem;">${isEventual ? '⚡' : '👤'}</span>
+            <strong style="color: #0f172a; font-size: 0.95rem;">${escapeHtml(name)}</strong>
+            ${badgeHtml}
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <label style="font-size: 0.78rem; font-weight: 700; color: #475569; white-space: nowrap;">💰 A Pagar ($):</label>
+              <input type="number" step="0.01" min="0" name="staff_entries[${idx}][agreed_amount]" value="${amountVal}" placeholder="0.00" oninput="recalcNewGigStaffTotals()" class="staff-agreed-input" style="width: 110px; padding: 8px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-weight: 800; font-size: 0.92rem; color: #0f172a; box-sizing: border-box;">
+            </div>
+            <button type="button" onclick="removeNewGigStaffRow(this)" title="Quitar de este evento" style="background: #fee2e2; color: #dc2626; border: none; width: 30px; height: 30px; border-radius: 8px; font-weight: 900; cursor: pointer; font-size: 0.85rem;">✕</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('new-gig-staff-rows').insertAdjacentHTML('beforeend', html);
+      return true;
+    }
 
     window.addSelectedWorkerRow = function() {
       const picker = document.getElementById('new-gig-worker-picker');
@@ -102,57 +191,16 @@
       }
 
       const userId = picker.value;
-      const existing = document.querySelector('#new-gig-staff-rows input[data-existing-user-id="' + userId + '"]');
-      if (existing) {
-        alert('Este trabajador ya está agregado en la lista.');
-        return;
-      }
-
       const opt = picker.options[picker.selectedIndex];
       const name = opt.getAttribute('data-name') || opt.text;
       const role = opt.getAttribute('data-role') || '';
       const isEventual = opt.getAttribute('data-eventual') === 'true';
 
-      const idx = staffRowCounter++;
-      const badgeHtml = isEventual
-        ? '<span style="font-size: 0.7rem; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">⚡ Eventual</span>'
-        : '<span style="font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: #e0e7ff; color: #3730a3;">' + role + '</span>';
-
-      const html = `
-        <div class="staff-entry-row" style="background: ${isEventual ? '#fffbeb' : 'white'}; border: 1.5px solid ${isEventual ? '#fde68a' : '#e2e8f0'}; border-radius: 12px; padding: 14px;">
-          <input type="hidden" name="staff_entries[${idx}][user_id]" value="${userId}" data-existing-user-id="${userId}">
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <span style="font-size: 1.1rem;">${isEventual ? '⚡' : '👤'}</span>
-              <strong style="color: #0f172a; font-size: 0.95rem;">${name}</strong>
-              ${badgeHtml}
-            </div>
-            <button type="button" onclick="removeNewGigStaffRow(this)" title="Quitar de este evento" style="background: #fee2e2; color: #dc2626; border: none; width: 28px; height: 28px; border-radius: 8px; font-weight: 900; cursor: pointer; font-size: 0.85rem;">✕</button>
-          </div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
-            <div>
-              <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #475569; margin-bottom: 4px;">💰 Pago Acordado ($ USD)</label>
-              <input type="number" step="0.01" min="0" name="staff_entries[${idx}][agreed_amount]" placeholder="0.00" oninput="recalcNewGigStaffTotals()" class="staff-agreed-input" style="width: 100%; padding: 9px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-weight: 700; font-size: 0.92rem; box-sizing: border-box;">
-            </div>
-            <div>
-              <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #047857; margin-bottom: 4px;">💵 Pagado / Anticipo ($ USD)</label>
-              <input type="number" step="0.01" min="0" name="staff_entries[${idx}][paid_amount]" placeholder="0.00" oninput="recalcNewGigStaffTotals()" class="staff-paid-input" style="width: 100%; padding: 9px 10px; border: 1.5px solid #a7f3d0; border-radius: 8px; font-weight: 700; font-size: 0.92rem; color: #047857; background: #f0fdf4; box-sizing: border-box;">
-            </div>
-            <div class="staff-payment-method-wrap" style="opacity: 0.55; transition: opacity 0.15s;">
-              <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #475569; margin-bottom: 4px;">💳 Método (si pagó)</label>
-              <select name="staff_entries[${idx}][payment_method]" style="width: 100%; padding: 9px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem; background: white; box-sizing: border-box;">
-                <option value="Efectivo">Efectivo</option>
-                <option value="Pago Móvil">Pago Móvil</option>
-                <option value="Zelle">Zelle</option>
-                <option value="Transferencia Bancaria">Transferencia</option>
-                <option value="Binance USDT">Binance USDT</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      `;
-
-      document.getElementById('new-gig-staff-rows').insertAdjacentHTML('beforeend', html);
+      const added = appendExistingWorkerRow(userId, name, role, isEventual, null);
+      if (!added) {
+        alert('Este trabajador ya está agregado en la lista.');
+        return;
+      }
       picker.value = '';
       window.recalcNewGigStaffTotals();
     };
@@ -167,41 +215,25 @@
             </div>
             <button type="button" onclick="removeNewGigStaffRow(this)" title="Quitar" style="background: #fee2e2; color: #dc2626; border: none; width: 28px; height: 28px; border-radius: 8px; font-weight: 900; cursor: pointer; font-size: 0.85rem;">✕</button>
           </div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
             <div>
               <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #78350f; margin-bottom: 4px;">Nombre / Apodo *</label>
-              <input type="text" name="staff_entries[${idx}][eventual_name]" required placeholder="Ej: Pedro Mesonero / DJ" style="width: 100%; padding: 8px 10px; border: 1.5px solid #fcd34d; border-radius: 8px; font-size: 0.9rem; background: white; box-sizing: border-box;">
+              <input type="text" name="staff_entries[${idx}][eventual_name]" required placeholder="Ej: Pedro Mesonero / DJ" class="staff-eventual-name" style="width: 100%; padding: 8px 10px; border: 1.5px solid #fcd34d; border-radius: 8px; font-size: 0.9rem; background: white; box-sizing: border-box;">
             </div>
             <div>
               <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #78350f; margin-bottom: 4px;">Rol / Función</label>
-              <select name="staff_entries[${idx}][eventual_role]" style="width: 100%; padding: 8px 10px; border: 1.5px solid #fcd34d; border-radius: 8px; font-size: 0.9rem; background: white; box-sizing: border-box;">
+              <select name="staff_entries[${idx}][eventual_role]" class="staff-eventual-role" style="width: 100%; padding: 8px 10px; border: 1.5px solid #fcd34d; border-radius: 8px; font-size: 0.9rem; background: white; box-sizing: border-box;">
                 <option value="staff">Staff (Técnico / Salón)</option>
                 <option value="musician">Músico / Artista</option>
               </select>
             </div>
             <div>
               <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #78350f; margin-bottom: 4px;">Teléfono (Opcional)</label>
-              <input type="tel" name="staff_entries[${idx}][eventual_phone]" placeholder="04121234567" style="width: 100%; padding: 8px 10px; border: 1.5px solid #fcd34d; border-radius: 8px; font-size: 0.9rem; background: white; box-sizing: border-box;">
+              <input type="tel" name="staff_entries[${idx}][eventual_phone]" class="staff-eventual-phone" placeholder="04121234567" style="width: 100%; padding: 8px 10px; border: 1.5px solid #fcd34d; border-radius: 8px; font-size: 0.9rem; background: white; box-sizing: border-box;">
             </div>
-          </div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
             <div>
               <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #475569; margin-bottom: 4px;">💰 Pago Acordado ($ USD)</label>
-              <input type="number" step="0.01" min="0" name="staff_entries[${idx}][agreed_amount]" placeholder="0.00" oninput="recalcNewGigStaffTotals()" class="staff-agreed-input" style="width: 100%; padding: 9px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-weight: 700; font-size: 0.92rem; background: white; box-sizing: border-box;">
-            </div>
-            <div>
-              <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #047857; margin-bottom: 4px;">💵 Pagado / Anticipo ($ USD)</label>
-              <input type="number" step="0.01" min="0" name="staff_entries[${idx}][paid_amount]" placeholder="0.00" oninput="recalcNewGigStaffTotals()" class="staff-paid-input" style="width: 100%; padding: 9px 10px; border: 1.5px solid #a7f3d0; border-radius: 8px; font-weight: 700; font-size: 0.92rem; color: #047857; background: #f0fdf4; box-sizing: border-box;">
-            </div>
-            <div class="staff-payment-method-wrap" style="opacity: 0.55; transition: opacity 0.15s;">
-              <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #475569; margin-bottom: 4px;">💳 Método (si pagó)</label>
-              <select name="staff_entries[${idx}][payment_method]" style="width: 100%; padding: 9px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem; background: white; box-sizing: border-box;">
-                <option value="Efectivo">Efectivo</option>
-                <option value="Pago Móvil">Pago Móvil</option>
-                <option value="Zelle">Zelle</option>
-                <option value="Transferencia Bancaria">Transferencia</option>
-                <option value="Binance USDT">Binance USDT</option>
-              </select>
+              <input type="number" step="0.01" min="0" name="staff_entries[${idx}][agreed_amount]" placeholder="0.00" oninput="recalcNewGigStaffTotals()" class="staff-agreed-input" style="width: 100%; padding: 8px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-weight: 800; font-size: 0.92rem; background: white; box-sizing: border-box;">
             </div>
           </div>
         </div>
@@ -209,6 +241,160 @@
 
       document.getElementById('new-gig-staff-rows').insertAdjacentHTML('beforeend', html);
       window.recalcNewGigStaffTotals();
+    };
+
+    window.onComboPickerChange = function() {
+      const picker = document.getElementById('new-gig-combo-picker');
+      const delBtn = document.getElementById('delete-combo-btn');
+      if (delBtn && picker) {
+        delBtn.style.display = picker.value ? 'inline-block' : 'none';
+      }
+    };
+
+    window.applySelectedCombo = function() {
+      const picker = document.getElementById('new-gig-combo-picker');
+      if (!picker || !picker.value) {
+        alert('Selecciona primero un Combo de Banda guardado.');
+        return;
+      }
+
+      const combo = SAVED_COMBOS[picker.value];
+      if (!combo || !combo.members) return;
+
+      combo.members.forEach(function(m) {
+        appendExistingWorkerRow(m.user_id, m.name, m.role, m.is_eventual, m.agreed_amount);
+      });
+
+      window.recalcNewGigStaffTotals();
+    };
+
+    window.toggleSaveComboBox = function(forceOpen) {
+      const box = document.getElementById('save-combo-form-box');
+      const input = document.getElementById('new-combo-name-input');
+      if (!box) return;
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : box.style.display === 'none';
+      box.style.display = shouldOpen ? 'block' : 'none';
+      if (shouldOpen && input) input.focus();
+    };
+
+    window.saveCurrentAsCombo = function() {
+      const nameInput = document.getElementById('new-combo-name-input');
+      const statusEl = document.getElementById('save-combo-status');
+      const comboName = nameInput ? nameInput.value.trim() : '';
+
+      if (!comboName) {
+        alert('Escribe un nombre para el Combo de Banda (ej: Marquez Música).');
+        if (nameInput) nameInput.focus();
+        return;
+      }
+
+      const members = [];
+      document.querySelectorAll('#new-gig-staff-rows .staff-entry-row').forEach(function(row) {
+        const userIdInput = row.querySelector('input[data-existing-user-id]');
+        const agreedInput = row.querySelector('.staff-agreed-input');
+        const agreedVal = parseMoney(agreedInput ? agreedInput.value : 0);
+
+        if (userIdInput) {
+          members.push({ user_id: userIdInput.value, agreed_amount: agreedVal });
+        } else {
+          const evName = row.querySelector('.staff-eventual-name')?.value?.trim();
+          const evRole = row.querySelector('.staff-eventual-role')?.value;
+          const evPhone = row.querySelector('.staff-eventual-phone')?.value?.trim();
+          if (evName) {
+            members.push({
+              eventual_name: evName,
+              eventual_role: evRole,
+              eventual_phone: evPhone,
+              agreed_amount: agreedVal
+            });
+          }
+        }
+      });
+
+      if (members.length === 0) {
+        alert('Agrega al menos un trabajador o músico antes de guardar el combo.');
+        return;
+      }
+
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+      fetch('/staff_combos', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRF-Token': csrfToken
+        },
+        body: JSON.stringify({ name: comboName, members: members })
+      })
+      .then(function(res) { return res.json().then(function(data) { return { ok: res.ok, data: data }; }); })
+      .then(function(result) {
+        if (!result.ok || !result.data.success) {
+          alert(result.data.error || 'No se pudo guardar el combo.');
+          return;
+        }
+
+        const combo = result.data.combo;
+        SAVED_COMBOS[String(combo.id)] = combo;
+
+        const picker = document.getElementById('new-gig-combo-picker');
+        if (picker) {
+          const opt = document.createElement('option');
+          opt.value = combo.id;
+          opt.textContent = '🎸 ' + combo.name + ' (' + combo.members_count + ' integrantes • $' + Number(combo.total_agreed).toFixed(2) + ')';
+          picker.appendChild(opt);
+          picker.value = String(combo.id);
+          window.onComboPickerChange();
+        }
+
+        if (nameInput) nameInput.value = '';
+        window.toggleSaveComboBox(false);
+
+        if (statusEl) {
+          statusEl.textContent = '✅ Combo "' + combo.name + '" guardado con éxito.';
+          statusEl.style.color = '#059669';
+          statusEl.style.display = 'inline';
+          setTimeout(function() { statusEl.style.display = 'none'; }, 4000);
+        }
+      })
+      .catch(function() {
+        alert('Ocurrió un error al guardar el combo. Inténtalo nuevamente.');
+      });
+    };
+
+    window.deleteSelectedCombo = function() {
+      const picker = document.getElementById('new-gig-combo-picker');
+      if (!picker || !picker.value) return;
+
+      const combo = SAVED_COMBOS[picker.value];
+      const comboName = combo ? combo.name : 'este combo';
+      if (!confirm('¿Eliminar el combo "' + comboName + '"?')) return;
+
+      const comboId = picker.value;
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+      fetch('/staff_combos/' + comboId, {
+        method: 'DELETE',
+        headers: {
+          'Accept': 'application/json',
+          'X-CSRF-Token': csrfToken
+        }
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        if (data.success) {
+          delete SAVED_COMBOS[comboId];
+          const opt = picker.querySelector('option[value="' + comboId + '"]');
+          if (opt) opt.remove();
+          picker.value = '';
+          window.onComboPickerChange();
+        } else {
+          alert(data.error || 'No se pudo eliminar el combo.');
+        }
+      })
+      .catch(function() {
+        alert('Error al eliminar el combo.');
+      });
     };
   })();
 </script>
