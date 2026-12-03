@@ -208,6 +208,21 @@
                     <%= truncate(gig.details, length: 80) %>
                   </div>
                 <% end %>
+                <% if current_user.leader? || current_user.superadmin? %>
+                  <% assigned_count = gig.staff_assignments.size %>
+                  <% if assigned_count > 0 %>
+                    <% assigned_names = gig.staff_assignments.map { |sa| sa.user&.display_name }.compact.join(", ") %>
+                    <div style="margin-top: 6px; display: inline-flex; align-items: center; gap: 5px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 2px 9px; border-radius: 99px; font-size: 0.76em; font-weight: 800;" title="<%= assigned_names %>">
+                      <span>👷</span>
+                      <span><%= assigned_count %> <%= assigned_count == 1 ? 'asignado' : 'asignados' %></span>
+                    </div>
+                  <% else %>
+                    <div style="margin-top: 6px; display: inline-flex; align-items: center; gap: 5px; background: #fffbeb; color: #b45309; border: 1px solid #fde68a; padding: 2px 9px; border-radius: 99px; font-size: 0.76em; font-weight: 800;">
+                      <span>⚠️</span>
+                      <span>Sin personal asignado</span>
+                    </div>
+                  <% end %>
+                <% end %>
               </td>
               <td style="padding: 15px; vertical-align: middle;">
                 <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">

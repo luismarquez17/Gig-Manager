@@ -30,7 +30,7 @@ class GigsController < ApplicationController
 
   def index
     # 1. Unimos la tabla de clientes para poder buscar y filtrar dentro de la empresa
-    @gigs = current_company.gigs.left_joins(:client).includes(:client, :staff_assignments)
+    @gigs = current_company.gigs.left_joins(:client).includes(:client, staff_assignments: :user)
 
     # 2. Buscador inteligente por nombre de cliente, teléfono, correo, ubicación o detalles del toque
     if params[:query].present?
