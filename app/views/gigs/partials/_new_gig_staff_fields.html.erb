@@ -22,7 +22,7 @@
       🎸 Combo de Banda / Grupo Guardado
     </label>
     <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-      <select id="new-gig-combo-picker" onchange="onComboPickerChange()" style="flex: 1.5; min-width: 220px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #a5b4fc; background: white; font-size: 0.92rem; font-weight: 700; color: #1e1b4b; outline: none;">
+      <select id="new-gig-combo-picker" onchange="onComboPickerChange(); if (this.value) { applySelectedCombo(); }" style="flex: 1.5; min-width: 220px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #a5b4fc; background: white; font-size: 0.92rem; font-weight: 700; color: #1e1b4b; outline: none;">
         <option value="">-- Elegir combo de banda guardado --</option>
         <% saved_combos.each do |combo| %>
           <option value="<%= combo.id %>">
@@ -47,8 +47,8 @@
       <option value="">-- Agregar trabajador / músico individual --</option>
       <% workers_list.each do |w| %>
         <option value="<%= w.id %>"
-                data-name="<%= j(w.display_name) %>"
-                data-role="<%= j(w.role.to_s.capitalize) %>"
+                data-name="<%= w.display_name %>"
+                data-role="<%= w.role.to_s.capitalize %>"
                 data-eventual="<%= w.eventual? %>">
           <%= w.eventual? ? "⚡ #{w.display_name} (Eventual - #{w.role.to_s.capitalize})" : "#{w.display_name} (#{w.role.to_s.capitalize})" %>
         </option>
@@ -82,7 +82,7 @@
 
     <div id="save-combo-form-box" style="display: none; margin-top: 10px; background: white; border: 1.5px solid #a5b4fc; border-radius: 12px; padding: 12px;">
       <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-        <input type="text" id="new-combo-name-input" placeholder="Nombre del combo (ej: Marquez Música)" style="flex: 1; min-width: 200px; padding: 9px 12px; border-radius: 8px; border: 1.5px solid #cbd5e1; font-size: 0.9rem; outline: none;">
+        <input type="text" id="new-combo-name-input" placeholder="Nombre del combo (ej: Marquez Música)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveCurrentAsCombo(); }" style="flex: 1; min-width: 200px; padding: 9px 12px; border-radius: 8px; border: 1.5px solid #cbd5e1; font-size: 0.9rem; outline: none;">
         <button type="button" onclick="saveCurrentAsCombo()" style="background: #10b981; color: white; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 800; font-size: 0.86rem; cursor: pointer;">
           ✅ Guardar Combo
         </button>

@@ -40,7 +40,7 @@ class StaffCombosController < ApplicationController
                  )
                end
 
-        next unless user && (user.staff? || user.leader? || user.musician?)
+        next unless user && (user.staff? || user.leader? || user.musician? || user.superadmin?)
         next if seen_user_ids[user.id]
 
         seen_user_ids[user.id] = true

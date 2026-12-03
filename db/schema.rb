@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_24_234000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_03_002500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
   enable_extension "unaccent"
@@ -609,6 +609,27 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_24_234000) do
     t.index ["user_id"], name: "index_staff_assignments_on_user_id"
   end
 
+  create_table "staff_combo_members", force: :cascade do |t|
+    t.bigint "staff_combo_id", null: false
+    t.bigint "user_id", null: false
+    t.decimal "agreed_amount", precision: 10, scale: 2, default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["staff_combo_id", "user_id"], name: "index_staff_combo_members_on_staff_combo_id_and_user_id", unique: true
+    t.index ["staff_combo_id"], name: "index_staff_combo_members_on_staff_combo_id"
+    t.index ["user_id"], name: "index_staff_combo_members_on_user_id"
+  end
+
+  create_table "staff_combos", force: :cascade do |t|
+    t.bigint "company_id", null: false
+    t.string "name", null: false
+    t.string "description"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "name"], name: "index_staff_combos_on_company_id_and_name", unique: true
+    t.index ["company_id"], name: "index_staff_combos_on_company_id"
+  end
+
   create_table "standard_upsells", force: :cascade do |t|
     t.string "key"
     t.string "title", null: false
@@ -745,6 +766,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_24_234000) do
   add_foreign_key "songs", "companies"
   add_foreign_key "staff_assignments", "gigs"
   add_foreign_key "staff_assignments", "users"
+  add_foreign_key "staff_combo_members", "staff_combos"
+  add_foreign_key "staff_combo_members", "users"
+  add_foreign_key "staff_combos", "companies"
   add_foreign_key "standard_upsells", "companies"
   add_foreign_key "subscription_payments", "companies"
   add_foreign_key "subscription_payments", "users"

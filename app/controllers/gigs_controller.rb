@@ -284,7 +284,7 @@ class GigsController < ApplicationController
                )
              end
 
-      next unless user && (user.staff? || user.leader? || user.musician?)
+      next unless user && (user.staff? || user.leader? || user.musician? || user.superadmin?)
 
       agreed_amount = entry[:agreed_amount].to_s.tr(',', '.').to_f
       paid_amount = entry[:paid_amount].to_s.tr(',', '.').to_f
