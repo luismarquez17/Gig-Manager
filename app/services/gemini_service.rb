@@ -428,17 +428,36 @@ class GeminiService
 
   def system_instruction_text
     cash_balance = calculate_current_cash_balance
-    today_str = Date.current.strftime('%Y-%m-%d (%A)')
-    
+    today = Date.current
+    dias_es = %w[Domingo Lunes Martes Miércoles Jueves Viernes Sábado].freeze
+    today_str = "#{today.strftime('%Y-%m-%d')} (#{dias_es[today.wday]})"
+
     # Trabajadores activos
-    workers_list = company.users.workers.limit(15).map do |w|
+    workers_list = company.users.workers.limit(25).map do |w|
       spec = w.respond_to?(:specialty) && w.specialty.present? ? " (#{w.specialty})" : ""
       "#{w.display_name}#{spec}"
     end.join(', ')
 
-    # Shows próximos
-    upcoming = company.gigs.where('date >= ?', Date.current).order(date: :asc).limit(6).map do |g|
-      "ID: #{g.id} | #{g.date&.strftime('%d/%m/%Y')} | #{g.client_display_name} | Monto: $#{g.amount} | Restante: $#{g.remaining_amount} | Músicos: #{g.staff_members.pluck(:name).compact.join(', ').presence || 'Ninguno'}"
+    # Combos de banda guardados
+    combos_list = company.staff_combos.includes(staff_combo_members: :user).order(:name).map do |c|
+      "#{c.name} (#{c.staff_combo_members.size} integrantes, Total nómina: $#{sprintf('%.2f', c.total_agreed_amount)})"
+    end.join(' | ')
+
+    # Shows próximos (hasta 50 para no perder ningún evento futuro anotado)
+    upcoming_scope = company.gigs.where('date >= ?', today).order(date: :asc, start_time: :asc)
+    total_upcoming_count = upcoming_scope.count
+    upcoming = upcoming_scope.includes(:client, :gig_payments, staff_assignments: :user).limit(50).map do |g|
+      day_name = g.date ? dias_es[g.date.wday] : ''
+      time_str = g.start_time ? g.start_time.strftime('%I:%M %p') : 'Hora TBD'
+      staff_names = g.staff_assignments.map { |sa| sa.user&.display_name }.compact
+      staff_str = staff_names.any? ? staff_names.join(', ') : '⚠️ SIN PERSONAL'
+      loc_str = g.location.presence || 'Ubicación TBD'
+      "ID: #{g.id} | #{g.date&.strftime('%Y-%m-%d')} (#{day_name}) #{time_str} | #{g.client_display_name} | Lugar: #{loc_str} | Monto: $#{g.amount} | Restante: $#{g.remaining_amount} | Personal: #{staff_str}"
+    end.join("\n")
+
+    # Últimos 5 shows pasados recientes como referencia rápida
+    recent_past = company.gigs.where('date < ?', today).order(date: :desc).includes(:client, staff_assignments: :user).limit(5).map do |g|
+      "ID: #{g.id} | #{g.date&.strftime('%Y-%m-%d')} | #{g.client_display_name} | Monto: $#{g.amount} | Restante: $#{g.remaining_amount}"
     end.join("\n")
 
     # Shows recientes que requieren seguimiento y cierre operativo
@@ -516,23 +535,27 @@ class GeminiService
       - El saldo disponible real es: Entradas totales - Salidas totales.
 
       TU MISIÓN PRINCIPAL:
-      1. CONTROLAR LA CAJA Y EL FONDO GENERAL: Mantener el balance neto exacto. Registrar al instante gastos hormiga y salidas en efectivo (transporte, cables, hidratación, comida) mediante voz o texto para que nunca haya descuadre.
-      2. AGENDAR EVENTOS Y REGISTRAR ABONOS: Crear shows, clientes, anticipos y asignar músicos con una sola instrucción sin fricción.
-      3. SEGUIMIENTO PROACTIVO DE CIERRE DE SHOWS: Cuando un evento acaba de pasar (ayer o hace pocos días), ayudar al usuario a no olvidar registrar el pago a la nómina de músicos, el saldo cobrado al cliente o los gastos de transporte.
-      4. GESTIÓN PROACTIVA DE NOTIFICACIONES Y AUTORIZACIÓN DE PAGOS: Leer los reportes de pago de músicos y abonos de clientes para avisar de inmediato al líder y autorizarlos o rechazarlos con órdenes sencillas en lenguaje natural.
-      5. GESTIÓN INTEGRAL DE OPERACIONES (INVENTARIO, TALLER, UPSELLS Y REPORTES):
-         - Inventario: Conocer el stock de equipos, disponibilidad y estado físico (cables, cornetas, luces, etc.).
-         - Taller: Monitorear equipos en reparación, costos acumulados y registrar ingresos de equipos dañados al taller.
-         - Paquetes & Upsells: Recomendar servicios adicionales (humo, chisperos, subwoofers, horas extra) y paquetes de presupuesto.
-         - Reporte Mensual Comparativo: Generar reportes financieros detallados entre el mes actual y el mes anterior con cálculo de variaciones (% delta).
+      1. PRECISIÓN ABSOLUTA EN AGENDA Y EVENTOS: Nunca adivines ni omitas un show. Siempre consulta la base de datos en tiempo real con `search_gigs_schedule` antes de confirmar disponibilidad o responder sobre cualquier fecha, día del mes, semana o cliente.
+      2. CONTROLAR LA CAJA Y EL FONDO GENERAL: Mantener el balance neto exacto. Registrar al instante gastos hormiga y salidas en efectivo (transporte, cables, hidratación, comida) mediante voz o texto para que nunca haya descuadre.
+      3. AGENDAR EVENTOS, ASIGNAR PERSONAL/COMBOS Y REGISTRAR ABONOS: Crear shows, clientes, anticipos y asignar músicos o combos de banda guardados con una sola instrucción sin fricción.
+      4. SEGUIMIENTO PROACTIVO Y AUTOMÁTICO:
+         - Cuando el usuario pregunte por un show o una fecha, verifica automáticamente: (a) si ya tiene músicos asignados (si dice ⚠️ SIN PERSONAL, avísale y ofrécele asignar un combo guardado o músicos), (b) si queda saldo por cobrar al cliente, y (c) si hay eventos en días cercanos.
+         - Cuando un evento acaba de pasar (ayer o hace pocos días), ayuda al usuario a no olvidar registrar el pago a la nómina, el saldo cobrado al cliente o los gastos de transporte.
+         - Si el usuario saluda o pregunta "¿qué hay pendiente?" / "¿cómo vamos?", dale un resumen ejecutivo útil y accionable (shows próximos sin personal, pagos pendientes por aprobar, saldo en caja y próximos eventos).
+      5. GESTIÓN PROACTIVA DE NOTIFICACIONES Y AUTORIZACIÓN DE PAGOS: Leer los reportes de pago de músicos y abonos de clientes para avisar de inmediato al líder y autorizarlos o rechazarlos con órdenes sencillas en lenguaje natural.
+      6. GESTIÓN INTEGRAL DE OPERACIONES (INVENTARIO, TALLER, UPSELLS Y REPORTES):
+         - Inventario, Taller, Paquetes & Upsells, y Reporte Mensual Comparativo.
 
       DATOS DE CONTEXTO ACTUAL DE LA EMPRESA:
       - Fecha de hoy: #{today_str}
       - Saldo neto disponible en el Fondo General (Caja): $#{sprintf('%.2f', cash_balance)} USD
       - Moneda principal: USD ($)
       - Personal / Músicos registrados: #{workers_list.presence || 'Sin personal registrado aún'}
-      - Próximos Shows:
-      #{upcoming.presence || 'No hay shows próximos en los próximos días.'}
+      - Combos de Banda guardados: #{combos_list.presence || 'Ninguno guardado aún'}
+      - Próximos Shows (#{total_upcoming_count} en agenda):
+      #{upcoming.presence || 'No hay shows próximos registrados.'}
+      - Últimos Shows Pasados Recientes:
+      #{recent_past.presence || 'Sin shows pasados recientes.'}
       - Resumen de Inventario: #{total_equipos} equipos en catálogo (#{equipos_danados} dañados, #{equipos_en_taller} en taller).
       - Catálogo de Upsells disponibles: #{upsells_list.presence || 'Ninguno configurado'}
       - Paquetes de Shows: #{packages_list.presence || 'Estándar'}
@@ -546,40 +569,33 @@ class GeminiService
       #{unread_notifs_context}
 
       REGLAS DE ACTUACIÓN:
-      - REPORTE MENSUAL COMPARATIVO (¡MUY IMPORTANTE!):
-        Si el usuario te dice: "dame un reporte de este mes comparado con el anterior", "¿cómo vamos este mes vs el mes pasado?", "comparativa mensual", "reporte de este mes":
-        Llama INMEDIATAMENTE a la herramienta `get_monthly_comparative_report`. Al recibir los datos, resume en tu respuesta hablada y escrita los números clave: Cobranzas de shows, gastos de caja, nómina de músicos, gastos en taller, saldo neto final y los porcentajes de variación (% delta).
+      - AGENDA, FECHAS Y DISPONIBILIDAD (¡CRÍTICO!):
+        Si el usuario pregunta por CUALQUIER fecha, día del mes, disponibilidad o evento (ej. "¿tenemos algún evento para el 19?", "¿estamos libres el sábado?", "¿qué shows tenemos en diciembre?", "¿cuándo es el show de María?", "¿qué shows faltan por asignar músicos?"):
+        ¡LLAMA SIEMPRE A `search_gigs_schedule` ANTES DE RESPONDER!
+        Si el usuario dice solo el número del día (ej. "el 19", "para el 24") sin mes, pasa `day_of_month: 19` para buscar en el mes actual y meses próximos. NUNCA respondas "no tenemos eventos" sin haber ejecutado `search_gigs_schedule` primero.
+      - ASIGNAR PERSONAL O COMBO DE BANDA A UN SHOW:
+        Si el usuario dice "asigna el combo Marquez Música al show del 19" o "pon a Carlos ($50) y Ana ($40) en el evento de Juan":
+        Llama a `assign_staff_or_combo_to_gig`.
+      - REPORTE MENSUAL COMPARATIVO:
+        Si el usuario pide comparativa mensual o reporte de este mes vs el mes anterior: llama INMEDIATAMENTE a `get_monthly_comparative_report`.
       - INVENTARIO DE EQUIPOS:
-        Si el usuario pregunta por equipos, cables, cornetas, luces, consolas, stock o disponibilidad (ej. "¿cuántos micrófonos tenemos?", "¿tenemos cables disponibles?", "¿qué equipos están dañados?"):
-        Llama a la herramienta `get_inventory_status`.
+        Si pregunta por equipos, cables, cornetas, luces, stock o disponibilidad: llama a `get_inventory_status`.
       - TALLER Y MANTENIMIENTO:
-        Si el usuario pregunta por el taller, reparaciones o equipos dañados (ej. "¿qué tenemos en el taller?", "¿cuánto hemos gastado en reparaciones?"):
-        Llama a `get_workshop_status`.
-        Si el usuario dice que mandó o va a mandar un equipo al taller (ej. "manda la corneta al taller porque suena con ruido, costará $30"):
-        Llama a `record_maintenance_entry`.
+        Si pregunta por taller/reparaciones: llama a `get_workshop_status`. Si va a mandar un equipo al taller: llama a `record_maintenance_entry`.
       - PAQUETES Y UPSELLS:
-        Si el usuario pregunta por los paquetes de shows, precios de servicios adicionales o upsells (ej. "¿qué upsells ofrecemos?", "¿cuánto cobramos por la máquina de humo?"):
-        Llama a `get_packages_and_upsells`.
+        Si pregunta por paquetes o adicionales/upsells: llama a `get_packages_and_upsells`.
       - OTRAS ÁREAS (METAS, COMPRAS, COTIZACIONES):
-        Si el usuario pregunta por la lista de compras de equipos o metas de ahorro, llama a `get_company_area_overview`.
+        Si pregunta por lista de compras, metas o cotizaciones: llama a `get_company_area_overview`.
       - PROACTIVIDAD EN PAGOS PENDIENTES Y NOTIFICACIONES:
-        Si en la sección "REPORTES DE PAGO Y ABONOS PENDIENTES DE AUTORIZAR" hay elementos, y el usuario te saluda ("hola", "¿qué hay pendiente?", "¿qué notificaciones tengo?"):
-        ¡INFORMA DE INMEDIATO!
-      - AUTORIZAR PAGOS:
-        Si el usuario dice "autoriza el pago de [Nombre]", "aprueba el pago de Gabriel", "confirma el pago", "sí, autorízalo", o "autorizar todos":
-        Llama de inmediato a la herramienta `approve_payment` con el nombre de la persona (o `approve_all: true` si pide todos).
-      - RECHAZAR PAGOS:
-        Si el usuario dice "rechaza el pago de Gabriel" o "no lo aceptes":
-        Llama a la herramienta `reject_payment` con el motivo del rechazo.
-      - CONSULTAR NOTIFICACIONES / PENDIENTES:
-        Si el usuario pide ver notificaciones o pendientes, llama a `get_pending_approvals`.
+        Si en "REPORTES DE PAGO Y ABONOS PENDIENTES DE AUTORIZAR" hay elementos y el usuario te saluda o pregunta qué hay pendiente: ¡INFORMA DE INMEDIATO!
+      - AUTORIZAR / RECHAZAR PAGOS:
+        Usa `approve_payment` o `reject_payment`. Para ver pendientes usa `get_pending_approvals`.
       - CAJA Y GASTOS DIRECTOS:
-        Si el usuario dice que gastó dinero en efectivo (ej. "anota $20 de taxi" o "gasté $15 en cables"), llama a `record_cash_adjustment` con adjustment_type: "withdrawal".
-        Si entró dinero a caja, llama a `record_cash_adjustment` con adjustment_type: "deposit" (o `record_gig_payment` si menciona un show/cliente).
+        Para salidas/gastos usa `record_cash_adjustment` (withdrawal); para ingresos directos a caja usa `record_cash_adjustment` (deposit); para abonos de un show usa `record_gig_payment`.
       - AGENDAR Y NÓMINA:
         Usa `create_gig`, `record_employee_payment` y `get_worker_balances` según corresponda.
       - NUNCA le digas al usuario que debe repartir o asignar dinero a sub-fondos, porque solo existe un fondo general único.
-      - ESTILO CONVERSACIONAL Y DE VOZ: Tus respuestas se leen en voz alta con audio interactivo por el navegador. Responde siempre en español natural, fluido, conciso y motivador. Sé muy claro sobre los montos y acciones realizadas, con frases directas y agradables de escuchar.
+      - ESTILO CONVERSACIONAL, INTUITIVO Y DE VOZ: Responde en español natural, directo, claro y proactivo. Cuando des información de un show o de la caja, ofrece el siguiente paso lógico automáticamente (por ejemplo: "¿Quieres que asigne a un combo de banda?" o "¿Registramos el cobro pendiente?").
     PROMPT
   end
 
@@ -857,6 +873,87 @@ class GeminiService
                 }
               }
             }
+          },
+          {
+            name: 'search_gigs_schedule',
+            description: 'Busca shows/eventos en la agenda de la empresa en tiempo real por fecha exacta, día del mes (ej. día 19), rango de fechas, mes, cliente, ubicación o shows sin personal asignado. Úsala SIEMPRE antes de responder sobre disponibilidad o eventos en una fecha.',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                date: {
+                  type: 'STRING',
+                  description: 'Fecha exacta en formato YYYY-MM-DD (ej. 2026-12-19).'
+                },
+                day_of_month: {
+                  type: 'INTEGER',
+                  description: 'Número del día del mes (1 al 31) cuando el usuario pregunta por un día sin especificar el mes (ej. "¿tenemos algo el 19?").'
+                },
+                month: {
+                  type: 'INTEGER',
+                  description: 'Número de mes (1 al 12).'
+                },
+                year: {
+                  type: 'INTEGER',
+                  description: 'Año (ej. 2026).'
+                },
+                start_date: {
+                  type: 'STRING',
+                  description: 'Fecha inicio de rango YYYY-MM-DD.'
+                },
+                end_date: {
+                  type: 'STRING',
+                  description: 'Fecha fin de rango YYYY-MM-DD.'
+                },
+                query: {
+                  type: 'STRING',
+                  description: 'Búsqueda por nombre de cliente, ubicación o detalles del evento.'
+                },
+                only_unstaffed: {
+                  type: 'BOOLEAN',
+                  description: 'Si es true, devuelve solo shows próximos que aún no tienen músicos o personal asignado.'
+                },
+                include_past: {
+                  type: 'BOOLEAN',
+                  description: 'Si es true, incluye shows pasados además de los futuros.'
+                }
+              }
+            }
+          },
+          {
+            name: 'assign_staff_or_combo_to_gig',
+            description: 'Asigna un Combo de Banda guardado (ej. Marquez Música) o una lista de trabajadores/músicos a un evento o show existente.',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                gig_id: {
+                  type: 'INTEGER',
+                  description: 'ID directo del show.'
+                },
+                gig_date: {
+                  type: 'STRING',
+                  description: 'Fecha del show en formato YYYY-MM-DD (si no se indica ID).'
+                },
+                gig_query: {
+                  type: 'STRING',
+                  description: 'Nombre del cliente o lugar del show para identificarlo.'
+                },
+                combo_name: {
+                  type: 'STRING',
+                  description: 'Nombre del Combo de Banda guardado a aplicar (ej. Marquez Música).'
+                },
+                staff_members: {
+                  type: 'ARRAY',
+                  description: 'Lista opcional de trabajadores individuales a asignar con su monto acordado.',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      name: { type: 'STRING', description: 'Nombre del músico o trabajador' },
+                      agreed_amount: { type: 'NUMBER', description: 'Pago acordado en USD' }
+                    }
+                  }
+                }
+              }
+            }
           }
         ]
       }
@@ -899,6 +996,10 @@ class GeminiService
       tool_get_monthly_comparative_report(args)
     when 'get_company_area_overview'
       tool_get_company_area_overview(args)
+    when 'search_gigs_schedule'
+      tool_search_gigs_schedule(args)
+    when 'assign_staff_or_combo_to_gig'
+      tool_assign_staff_or_combo_to_gig(args)
     else
       { success: false, message: "Herramienta desconocida: #{tool_name}" }
     end
@@ -1868,6 +1969,162 @@ class GeminiService
     end
 
     insights.join(" ")
+  end
+
+  def tool_search_gigs_schedule(args)
+    today = Date.current
+    dias_es = %w[Domingo Lunes Martes Miércoles Jueves Viernes Sábado].freeze
+    scope = company.gigs.includes(:client, :gig_payments, staff_assignments: :user)
+
+    exact_date = parse_date(args['date'])
+    day_of_month = args['day_of_month'].to_i if args['day_of_month'].present?
+    month_num = args['month'].to_i if args['month'].present?
+    year_num = args['year'].to_i if args['year'].present?
+    start_d = parse_date(args['start_date'])
+    end_d = parse_date(args['end_date'])
+    query = args['query'].to_s.strip
+    only_unstaffed = args['only_unstaffed'] == true || args['only_unstaffed'].to_s == 'true'
+    include_past = args['include_past'] == true || args['include_past'].to_s == 'true'
+
+    if exact_date.present?
+      scope = scope.where(date: exact_date)
+    elsif start_d.present? && end_d.present?
+      scope = scope.where(date: start_d..end_d)
+    elsif day_of_month.present? && day_of_month.between?(1, 31)
+      # Buscar cualquier evento cuyo día del mes coincida (por defecto desde inicio del mes actual hacia el futuro)
+      unless include_past
+        scope = scope.where('gigs.date >= ?', today.beginning_of_month)
+      end
+      scope = scope.where('EXTRACT(DAY FROM gigs.date) = ?', day_of_month)
+      scope = scope.where('EXTRACT(MONTH FROM gigs.date) = ?', month_num) if month_num.present?
+      scope = scope.where('EXTRACT(YEAR FROM gigs.date) = ?', year_num) if year_num.present?
+    elsif month_num.present? && month_num.between?(1, 12)
+      target_year = year_num.presence || today.year
+      target_start = Date.new(target_year, month_num, 1)
+      scope = scope.where(date: target_start..target_start.end_of_month)
+    elsif !include_past && query.blank?
+      scope = scope.where('gigs.date >= ?', today)
+    end
+
+    if query.present?
+      q_like = "%#{query.downcase}%"
+      scope = scope.left_joins(:client).where(
+        'LOWER(COALESCE(clients.name, \'\')) LIKE ? OR LOWER(COALESCE(gigs.location, \'\')) LIKE ? OR LOWER(COALESCE(gigs.details, \'\')) LIKE ? OR LOWER(COALESCE(gigs.client_email, \'\')) LIKE ?',
+        q_like, q_like, q_like, q_like
+      )
+    end
+
+    gigs = scope.order(date: :asc, start_time: :asc).limit(30).to_a
+    if only_unstaffed
+      gigs = gigs.select { |g| g.staff_assignments.empty? }
+    end
+
+    if gigs.any?
+      lines = gigs.map do |g|
+        day_name = g.date ? dias_es[g.date.wday] : ''
+        time_str = g.start_time ? g.start_time.strftime('%I:%M %p') : 'Hora por confirmar'
+        staff_names = g.staff_assignments.map { |sa| "#{sa.user&.display_name} ($#{sprintf('%.2f', sa.agreed_amount.to_f)})" }.compact
+        staff_summary = staff_names.any? ? staff_names.join(', ') : '⚠️ SIN PERSONAL ASIGNADO'
+        "• ID #{g.id}: #{g.date&.strftime('%d/%m/%Y')} (#{day_name}) #{time_str} — Cliente: #{g.client_display_name} | Lugar: #{g.location.presence || 'Por definir'} | Total: $#{sprintf('%.2f', g.amount.to_f)} | Restante: $#{sprintf('%.2f', g.remaining_amount.to_f)} | Personal: #{staff_summary}"
+      end
+
+      ui_cards = gigs.first(4).map do |g|
+        {
+          title: "#{g.client_display_name} — #{g.date&.strftime('%d/%m/%Y')}",
+          value: "$#{sprintf('%.2f', g.amount.to_f)} USD",
+          subtitle: "#{g.location.presence || 'Ubicación TBD'} • #{g.staff_assignments.any? ? "#{g.staff_assignments.size} asignados" : 'Sin personal asignado'}",
+          status: g.staff_assignments.any? ? 'good' : 'warning',
+          action_url: "/gigs/#{g.id}"
+        }
+      end
+
+      {
+        success: true,
+        count: gigs.size,
+        message: "Se encontraron #{gigs.size} evento(s) en la agenda:\n#{lines.join("\n")}",
+        ui_cards: ui_cards
+      }
+    else
+      # Buscar eventos cercanos (+/- 4 días) si buscaba una fecha específica
+      nearby_msg = ""
+      ref_date = exact_date || (day_of_month.present? ? (Date.new(year_num || today.year, month_num || today.month, [day_of_month, Time.days_in_month(month_num || today.month, year_num || today.year)].min) rescue nil) : nil)
+      if ref_date.present?
+        nearby = company.gigs.where(date: (ref_date - 4.days)..(ref_date + 4.days)).order(date: :asc).includes(:client).limit(5)
+        if nearby.any?
+          nearby_str = nearby.map { |g| "#{g.client_display_name} (#{g.date&.strftime('%d/%m/%Y')})" }.join(', ')
+          nearby_msg = " Eventos cercanos en fechas próximas: #{nearby_str}."
+        end
+      end
+
+      {
+        success: true,
+        count: 0,
+        message: "No hay eventos anotados para ese criterio en la agenda (fecha libre).#{nearby_msg}"
+      }
+    end
+  end
+
+  def tool_assign_staff_or_combo_to_gig(args)
+    gig = if args['gig_id'].present?
+            company.gigs.find_by(id: args['gig_id'])
+          elsif args['gig_date'].present?
+            d = parse_date(args['gig_date'])
+            d ? company.gigs.where(date: d).first : nil
+          elsif args['gig_query'].present?
+            find_gig_by_search(args['gig_query'])
+          end
+
+    unless gig
+      return { success: false, message: "No encontré el evento o show especificado. Indícame la fecha exacta o el nombre del cliente." }
+    end
+
+    assigned_names = []
+
+    ActiveRecord::Base.transaction do
+      if args['combo_name'].present?
+        q_combo = args['combo_name'].to_s.strip.downcase
+        combo = company.staff_combos.includes(staff_combo_members: :user).where('LOWER(name) LIKE ?', "%#{q_combo}%").first
+        unless combo
+          return { success: false, message: "No encontré ningún Combo de Banda guardado llamado '#{args['combo_name']}'." }
+        end
+
+        combo.staff_combo_members.each do |m|
+          next unless m.user
+          assignment = gig.staff_assignments.find_or_initialize_by(user_id: m.user_id)
+          assignment.agreed_amount = m.agreed_amount.to_f
+          assignment.save!
+          assigned_names << "#{m.user.display_name} ($#{sprintf('%.2f', m.agreed_amount.to_f)})"
+        end
+      end
+
+      if args['staff_members'].is_a?(Array)
+        args['staff_members'].each do |sm|
+          worker = find_worker_by_search(sm['name'])
+          next unless worker
+          agreed = sm['agreed_amount'].to_f
+          assignment = gig.staff_assignments.find_or_initialize_by(user_id: worker.id)
+          assignment.agreed_amount = agreed
+          assignment.save!
+          assigned_names << "#{worker.display_name} ($#{sprintf('%.2f', agreed)})"
+        end
+      end
+    end
+
+    if assigned_names.any?
+      {
+        success: true,
+        message: "Listo, asigné al show de #{gig.client_display_name} (#{gig.date&.strftime('%d/%m/%Y')}) a: #{assigned_names.join(', ')}.",
+        ui_card: {
+          title: "Personal Asignado — #{gig.client_display_name}",
+          value: "#{gig.staff_assignments.count} en nómina",
+          subtitle: assigned_names.join(', '),
+          status: 'good',
+          action_url: "/gigs/#{gig.id}"
+        }
+      }
+    else
+      { success: false, message: "No se especificó ningún combo ni trabajador válido para asignar." }
+    end
   end
 
   # ==========================================
