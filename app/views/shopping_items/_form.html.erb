@@ -1,5 +1,5 @@
 <%# Partial: _form.html.erb %>
-<%= form_with model: shopping_item, local: true, html: { multipart: true, id: "shopping-item-form" }, style: "display: flex; flex-direction: column; gap: 22px;" do |f| %>
+<%= form_with model: shopping_item, data: { turbo: false }, html: { multipart: true, id: "shopping-item-form" }, style: "display: flex; flex-direction: column; gap: 22px;" do |f| %>
 
   <% if shopping_item.errors.any? %>
     <div style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 14px; padding: 16px 20px; color: #be123c;">
@@ -29,7 +29,7 @@
   <% end %>
 
   <%# Fila 1: Nombre, Categoría y Foto %>
-  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
     <div>
       <label style="display: block; font-size: 0.8em; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
         🏷️ Nombre del artículo <span style="color: #e11d48;">*</span>
@@ -84,7 +84,7 @@
   </div>
 
   <%# Fila 2: Razón y Para qué %>
-  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
     <div>
       <label style="display: block; font-size: 0.8em; font-weight: 700; color: #dc2626; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
         ❓ ¿Por qué comprarlo?
@@ -117,7 +117,7 @@
     <div style="font-size: 0.85rem; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;">
       💰 Cantidad &amp; Costos Detallados
     </div>
-    <div style="display: grid; grid-template-columns: 1fr 1.3fr 1.5fr; gap: 16px; align-items: end;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; align-items: end;">
       <div>
         <label style="display: block; font-size: 0.8em; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">
           🔢 Cantidad
@@ -240,19 +240,48 @@
       const file = input.files[0];
       const reader = new FileReader();
       reader.onload = function(e) {
-        const base64Data = e.target.result;
-        document.getElementById('item_image_base64').value = base64Data;
-        const img = document.getElementById('item-photo-preview-img');
-        const placeholder = document.getElementById('item-photo-placeholder');
-        const clearBtn = document.getElementById('clear-item-photo-btn');
-        
-        img.src = base64Data;
-        img.style.display = 'block';
-        if (placeholder) placeholder.style.display = 'none';
-        if (clearBtn) clearBtn.style.display = 'block';
+        const rawData = e.target.result;
+        const tempImg = new Image();
+        tempImg.onload = function() {
+          const maxDim = 900;
+          let w = tempImg.width;
+          let h = tempImg.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(tempImg, 0, 0, w, h);
+          const compressed = canvas.toDataURL('image/jpeg', 0.78);
+          setItemPhotoPreview(compressed);
+        };
+        tempImg.onerror = function() {
+          setItemPhotoPreview(rawData);
+        };
+        tempImg.src = rawData;
       };
       reader.readAsDataURL(file);
     }
+  }
+
+  function setItemPhotoPreview(base64Data) {
+    document.getElementById('item_image_base64').value = base64Data;
+    const img = document.getElementById('item-photo-preview-img');
+    const placeholder = document.getElementById('item-photo-placeholder');
+    const clearBtn = document.getElementById('clear-item-photo-btn');
+
+    img.src = base64Data;
+    img.style.display = 'block';
+    if (placeholder) placeholder.style.display = 'none';
+    if (clearBtn) clearBtn.style.display = 'block';
   }
 
   function clearItemPhoto() {

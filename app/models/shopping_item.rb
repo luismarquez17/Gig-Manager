@@ -78,6 +78,8 @@ class ShoppingItem < ApplicationRecord
   def sync_pricing_defaults
     self.currency = 'USD' if currency.blank?
     self.quantity = 1 if quantity.to_i <= 0
+    self.unit_price = 0.0 if unit_price.blank?
+    self.estimated_price = 0.0 if estimated_price.blank?
     if unit_price.to_f > 0
       self.estimated_price = (quantity.to_i * unit_price.to_f).round(2)
     elsif estimated_price.to_f > 0 && unit_price.to_f.zero?

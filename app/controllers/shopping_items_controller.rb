@@ -24,8 +24,8 @@ class ShoppingItemsController < ApplicationController
 
     @categories = ShoppingItem::CATEGORIES
     @goals = current_company.reinvestment_goals.active.order(priority: :desc)
-    @recommendation_service = GoalRecommendationService.new(company: current_company)
-    @smart_recommendations = @recommendation_service.smart_recommendations
+    @recommendation_service = GoalRecommendationService.new(company: current_company) rescue nil
+    @smart_recommendations = (@recommendation_service&.smart_recommendations rescue [])
   end
 
   def new
@@ -42,6 +42,7 @@ class ShoppingItemsController < ApplicationController
       redirect_to shopping_items_path, notice: "✅ Ítem agregado a la lista de compras."
     else
       @categories = ShoppingItem::CATEGORIES
+      @goals = current_company.reinvestment_goals.active.order(priority: :desc)
       render :new, status: :unprocessable_entity
     end
   end
