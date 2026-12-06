@@ -183,10 +183,10 @@ Rails.application.routes.draw do
       patch :update_staff_pay
       get :print_contract
       get :flashcard
-      get :stage_mode
       patch :adjust_price
       post :add_upsell
       post :save_profit_to_goal
+      post :scan_equipment, to: 'inventory_scans#scan_gig'
     end
     resources :gig_timeline_items, only: [:create, :destroy]
     resources :gig_items, only: [:create, :destroy]
@@ -206,11 +206,16 @@ Rails.application.routes.draw do
   end
 
   resources :items do
+    collection do
+      get :qr_labels
+    end
     member do
+      get :qr_labels
       post :report_damage
     end
     resources :inventory_items, only: [:update]
   end
+  post '/inventory_scans/lookup', to: 'inventory_scans#lookup', as: :inventory_qr_lookup
   resources :categories, only: [:create, :destroy]
   resources :sub_categories, only: [:create, :destroy]
   resources :maintenance_records, only: [:index, :new, :create, :edit, :update]

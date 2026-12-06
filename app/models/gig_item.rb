@@ -1,6 +1,8 @@
 class GigItem < ApplicationRecord
   belongs_to :gig
   belongs_to :item
+  has_many :gig_item_scans, dependent: :destroy
+  has_many :scanned_inventory_items, through: :gig_item_scans, source: :inventory_item
 
   validates :quantity, presence: true, numericality: { greater_than: 0 }
   validates :loaded_quantity, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
@@ -14,6 +16,14 @@ class GigItem < ApplicationRecord
 
   def returned_all?
     loaded_quantity > 0 && loaded_quantity == returned_quantity
+  end
+
+  def scanned_units_out
+    gig_item_scans.currently_out.includes(:inventory_item).map(&:inventory_item)
+  end
+
+  def scanned_units_loaded
+    gig_item_scans.loaded_units.includes(:inventory_item).map(&:inventory_item)
   end
 
   private

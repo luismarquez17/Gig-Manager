@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Stickers QR de Inventario — <%= current_company&.name || "Gig Manager" %></title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #f1f5f9;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #0f172a;
+    }
+    .toolbar {
+      max-width: 1080px;
+      margin: 0 auto 22px auto;
+      background: #0f172a;
+      color: white;
+      padding: 18px 22px;
+      border-radius: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+    }
+    .toolbar-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .pill-link {
+      text-decoration: none;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #cbd5e1;
+      background: rgba(255,255,255,0.06);
+    }
+    .pill-link.active {
+      background: #38bdf8;
+      color: #0f172a;
+      border-color: #38bdf8;
+    }
+    .print-btn {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .labels-grid {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(<%= @size == "compact" ? "190px" : "250px" %>, 1fr));
+      gap: <%= @size == "compact" ? "10px" : "14px" %>;
+    }
+    .sticker {
+      background: white;
+      border: 1.5px dashed #94a3b8;
+      border-radius: 12px;
+      padding: <%= @size == "compact" ? "10px" : "14px" %>;
+      display: flex;
+      align-items: center;
+      gap: <%= @size == "compact" ? "10px" : "12px" %>;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .sticker-qr {
+      width: <%= @size == "compact" ? "64px" : "86px" %>;
+      height: <%= @size == "compact" ? "64px" : "86px" %>;
+      flex-shrink: 0;
+      background: white;
+    }
+    .sticker-qr svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .sticker-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .sticker-company {
+      font-size: 0.65rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sticker-title {
+      font-size: <%= @size == "compact" ? "0.8rem" : "0.9rem" %>;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.2;
+      margin: 2px 0;
+      word-break: break-word;
+    }
+    .sticker-sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #2563eb;
+      margin-bottom: 3px;
+    }
+    .sticker-loc {
+      font-size: 0.68rem;
+      color: #475569;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sticker-code {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+    }
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .labels-grid {
+        max-width: 100%;
+        gap: 8px;
+      }
+      .sticker {
+        border: 1px solid #94a3b8;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <div>
+      <div style="font-size: 1.15rem; font-weight: 900;">🏷️ Stickers QR Listos para Imprimir</div>
+      <div style="font-size: 0.82rem; color: #94a3b8; margin-top: 2px;">
+        Recorta y pega sobre cornetas, consolas, micrófonos o cases para escanear en carga y retorno.
+      </div>
+    </div>
+
+    <div class="toolbar-controls">
+      <% base_q = params.permit(:id, :category, :query, :status).to_h %>
+      <%= link_to "Por Unidad Física", url_for(base_q.merge(scope: "all_units", size: @size)),
+          class: "pill-link #{'active' if @label_scope == 'all_units'}" %>
+      <%= link_to "Solo QR Maestro / Case", url_for(base_q.merge(scope: "master_only", size: @size)),
+          class: "pill-link #{'active' if @label_scope == 'master_only'}" %>
+
+      <%= link_to "Tamaño Estándar", url_for(base_q.merge(scope: @label_scope, size: "standard")),
+          class: "pill-link #{'active' if @size == 'standard'}" %>
+      <%= link_to "Compacto (Cables/Mics)", url_for(base_q.merge(scope: @label_scope, size: "compact")),
+          class: "pill-link #{'active' if @size == 'compact'}" %>
+
+      <button type="button" onclick="window.print()" class="print-btn">🖨️ Imprimir Stickers</button>
+    </div>
+  </div>
+
+  <%
+    stickers = []
+    @items.each do |item|
+      units = item.inventory_items.sort_by(&:id)
+      if @label_scope == "master_only" || units.empty?
+        stickers << {
+          company: current_company&.name || "Gig Manager",
+          title: item.name,
+          sub: "Maestro · #{item.category} (x#{item.total_count})",
+          location: item.storage_location,
+          code: item.qr_token,
+          svg: item.qr_svg(module_px: 4)
+        }
+      else
+        units.each_with_index do |unit, idx|
+          serial_part = unit.serial_number.present? ? " · S/N: #{unit.serial_number}" : ""
+          stickers << {
+            company: current_company&.name || "Gig Manager",
+            title: item.name,
+            sub: "Unidad ##{idx + 1} de #{units.size}#{serial_part}",
+            location: unit.effective_location,
+            code: unit.qr_token,
+            svg: unit.qr_svg(module_px: 4)
+          }
+        end
+      end
+    end
+  %>
+
+  <% if stickers.any? %>
+    <div class="labels-grid">
+      <% stickers.each do |st| %>
+        <div class="sticker">
+          <div class="sticker-qr"><%= st[:svg] %></div>
+          <div class="sticker-info">
+            <div class="sticker-company"><%= st[:company] %></div>
+            <div class="sticker-title"><%= st[:title] %></div>
+            <div class="sticker-sub"><%= st[:sub] %></div>
+            <% if st[:location].present? %>
+              <div class="sticker-loc">📍 <%= st[:location] %></div>
+            <% end %>
+            <span class="sticker-code"><%= st[:code] %></span>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div style="max-width: 600px; margin: 60px auto; text-align: center; background: white; padding: 40px; border-radius: 20px; border: 1px solid #e2e8f0;">
+      <p style="font-size: 1.1rem; font-weight: 700; color: #64748b;">No hay equipos para generar etiquetas QR.</p>
+    </div>
+  <% end %>
+</body>
+</html>

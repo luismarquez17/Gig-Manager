@@ -58,9 +58,15 @@ class GigItemsController < ApplicationController
     returned = [[returned, 0].max, loaded].min
 
     if @gig_item.update(loaded_quantity: loaded, returned_quantity: returned)
-      render json: { 
-        success: true, 
-        loaded_quantity: @gig_item.loaded_quantity, 
+      if loaded.zero?
+        @gig_item.gig_item_scans.delete_all
+      elsif returned >= loaded && loaded.positive?
+        @gig_item.gig_item_scans.currently_out.update_all(returned_at: Time.current, returned_by_id: current_user.id)
+      end
+
+      render json: {
+        success: true,
+        loaded_quantity: @gig_item.loaded_quantity,
         returned_quantity: @gig_item.returned_quantity,
         discrepancy: @gig_item.discrepancy?
       }

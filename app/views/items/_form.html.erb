@@ -2,7 +2,7 @@
   
   <%= link_to items_path, style: "position: absolute; top: 15px; right: 20px; text-decoration: none; color: #94a3b8; font-size: 1.2em;" do %> ✕ <% end %>
 
-  <%= form_with(model: item, local: true) do |f| %>
+  <%= form_with(model: item, local: true, html: { multipart: true }) do |f| %>
     
     <%# 1. CATEGORÍA PRINCIPAL %>
     <div style="margin-bottom: 20px;">
@@ -81,6 +81,64 @@
       <p style="margin: 0; color: #b91c1c; font-weight: 800; text-transform: uppercase; font-size: 0.85em;">
         ⚠️ MARCADO CON TIRRO OBLIGATORIO
       </p>
+    </div>
+
+    <%# 4. UBICACIÓN EN DEPÓSITO / CASE %>
+    <div style="margin-bottom: 20px; padding: 16px; border-radius: 14px; background: #f8fafc; border: 1px solid #e2e8f0;">
+      <%= f.label :storage_location, "📍 Ubicación / Estuche / Case en Depósito", style: "display: block; font-weight: bold; color: #334155; margin-bottom: 8px;" %>
+      <%= f.text_field :storage_location, id: "item_storage_location", placeholder: "Ej: Case Negro #2 · Estante B", style: "width: 100%; padding: 11px 12px; border: 1px solid #cbd5e0; border-radius: 10px; box-sizing: border-box; background: white;" %>
+      <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;">
+        <% ["Case Principal", "Rack Audio", "Maleta Micrófonos", "Estante Depósito A", "Escenario / Tarima"].each do |preset_loc| %>
+          <button type="button"
+                  onclick="document.getElementById('item_storage_location').value = '<%= preset_loc %>'"
+                  style="background: white; border: 1px solid #cbd5e1; color: #475569; border-radius: 99px; padding: 4px 10px; font-size: 0.78em; font-weight: 600; cursor: pointer;">
+            + <%= preset_loc %>
+          </button>
+        <% end %>
+      </div>
+    </div>
+
+    <%# 5. FOTOS REALES (EQUIPO + GUÍA DE EMPAQUE) %>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px;">
+      <div style="padding: 15px; border-radius: 14px; background: #f8fafc; border: 1px dashed #cbd5e1;">
+        <label style="display: block; font-weight: 800; color: #334155; margin-bottom: 6px; font-size: 0.9em;">
+          📸 Foto del Equipo
+        </label>
+        <p style="margin: 0 0 10px 0; font-size: 0.78em; color: #64748b;">Para identificarlo rápido en el catálogo y escáner QR.</p>
+
+        <%= f.hidden_field :remove_image, value: "0", id: "remove_image_flag" %>
+        <div id="item-photo-preview-wrap" style="margin-bottom: 10px; <%= 'display: none;' unless item.image_base64.present? %>">
+          <img id="item-photo-preview" src="<%= item.image_base64 %>" alt="Foto equipo" style="width: 100%; height: 130px; object-fit: cover; border-radius: 10px; border: 1px solid #cbd5e1;" />
+          <button type="button" onclick="clearItemPhoto('image')" style="margin-top: 6px; background: #fee2e2; color: #b91c1c; border: none; border-radius: 8px; padding: 4px 10px; font-size: 0.75em; font-weight: 700; cursor: pointer;">
+            ✕ Quitar foto
+          </button>
+        </div>
+
+        <%= f.file_field :image_upload, accept: "image/*", onchange: "previewItemPhoto(this, 'item-photo-preview', 'item-photo-preview-wrap', 'remove_image_flag')", style: "width: 100%; font-size: 0.82em;" %>
+      </div>
+
+      <div style="padding: 15px; border-radius: 14px; background: #f0f9ff; border: 1px dashed #7dd3fc;">
+        <label style="display: block; font-weight: 800; color: #0369a1; margin-bottom: 6px; font-size: 0.9em;">
+          🎒 Foto Guía "Cómo se guarda"
+        </label>
+        <p style="margin: 0 0 10px 0; font-size: 0.78em; color: #0284c7;">Muestra al staff cómo acomodar cables o qué va dentro del case.</p>
+
+        <%= f.hidden_field :remove_packing_photo, value: "0", id: "remove_packing_flag" %>
+        <div id="packing-photo-preview-wrap" style="margin-bottom: 10px; <%= 'display: none;' unless item.packing_photo_base64.present? %>">
+          <img id="packing-photo-preview" src="<%= item.packing_photo_base64 %>" alt="Guía de empaque" style="width: 100%; height: 130px; object-fit: cover; border-radius: 10px; border: 1px solid #bae6fd;" />
+          <button type="button" onclick="clearItemPhoto('packing')" style="margin-top: 6px; background: #fee2e2; color: #b91c1c; border: none; border-radius: 8px; padding: 4px 10px; font-size: 0.75em; font-weight: 700; cursor: pointer;">
+            ✕ Quitar guía
+          </button>
+        </div>
+
+        <%= f.file_field :packing_photo_upload, accept: "image/*", onchange: "previewItemPhoto(this, 'packing-photo-preview', 'packing-photo-preview-wrap', 'remove_packing_flag')", style: "width: 100%; font-size: 0.82em;" %>
+      </div>
+    </div>
+
+    <%# 6. NOTAS TÉCNICAS / CONTENIDO DEL CASE %>
+    <div style="margin-bottom: 20px;">
+      <%= f.label :notes, "📝 Notas, Cables Incluidos o Cuidados", style: "display: block; font-weight: bold; color: #4a5568; margin-bottom: 8px;" %>
+      <%= f.text_area :notes, rows: 3, placeholder: "Ej: Incluye cable de poder PowerCon azul + cable XLR 5m. Guardar siempre con funda.", style: "width: 100%; padding: 12px; border: 1px solid #cbd5e0; border-radius: 10px; box-sizing: border-box; font-family: inherit;" %>
     </div>
 
     <div style="display: flex; gap: 10px; margin-top: 20px;">
@@ -262,6 +320,32 @@
       errorLabel.style.display = 'block';
       console.error(error);
     });
+  }
+
+  function previewItemPhoto(input, imgId, wrapId, removeFlagId) {
+    if (!input.files || !input.files[0]) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var img = document.getElementById(imgId);
+      var wrap = document.getElementById(wrapId);
+      var flag = document.getElementById(removeFlagId);
+      if (img) img.src = e.target.result;
+      if (wrap) wrap.style.display = 'block';
+      if (flag) flag.value = '0';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+
+  function clearItemPhoto(kind) {
+    if (kind === 'image') {
+      document.getElementById('remove_image_flag').value = '1';
+      document.getElementById('item-photo-preview-wrap').style.display = 'none';
+      document.getElementById('item-photo-preview').src = '';
+    } else {
+      document.getElementById('remove_packing_flag').value = '1';
+      document.getElementById('packing-photo-preview-wrap').style.display = 'none';
+      document.getElementById('packing-photo-preview').src = '';
+    }
   }
 
   // EJECUCIÓN INMEDIATA (Para Editar)

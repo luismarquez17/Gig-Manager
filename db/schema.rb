@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_03_002500) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_05_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
   enable_extension "unaccent"
@@ -311,6 +311,22 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_002500) do
     t.index ["maintenance_record_id"], name: "index_fund_expenses_on_maintenance_record_id"
   end
 
+  create_table "gig_item_scans", force: :cascade do |t|
+    t.bigint "gig_item_id", null: false
+    t.bigint "inventory_item_id", null: false
+    t.datetime "loaded_at"
+    t.datetime "returned_at"
+    t.bigint "loaded_by_id"
+    t.bigint "returned_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["gig_item_id", "inventory_item_id"], name: "idx_gig_item_scans_unique", unique: true
+    t.index ["gig_item_id"], name: "index_gig_item_scans_on_gig_item_id"
+    t.index ["inventory_item_id"], name: "index_gig_item_scans_on_inventory_item_id"
+    t.index ["loaded_by_id"], name: "index_gig_item_scans_on_loaded_by_id"
+    t.index ["returned_by_id"], name: "index_gig_item_scans_on_returned_by_id"
+  end
+
   create_table "gig_items", force: :cascade do |t|
     t.bigint "gig_id", null: false
     t.bigint "item_id", null: false
@@ -451,7 +467,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_002500) do
     t.string "serial_number"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "qr_token"
+    t.string "storage_location"
+    t.string "notes"
     t.index ["item_id"], name: "index_inventory_items_on_item_id"
+    t.index ["qr_token"], name: "index_inventory_items_on_qr_token", unique: true
   end
 
   create_table "investments", force: :cascade do |t|
@@ -480,7 +500,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_002500) do
     t.text "notes"
     t.string "sub_category"
     t.bigint "company_id"
+    t.string "storage_location"
+    t.text "image_base64"
+    t.text "packing_photo_base64"
+    t.string "qr_token"
     t.index ["company_id"], name: "index_items_on_company_id"
+    t.index ["qr_token"], name: "index_items_on_qr_token", unique: true
   end
 
   create_table "kit_items", force: :cascade do |t|
@@ -733,6 +758,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_002500) do
   add_foreign_key "fund_expenses", "employee_payments"
   add_foreign_key "fund_expenses", "fund_allocations"
   add_foreign_key "fund_expenses", "maintenance_records"
+  add_foreign_key "gig_item_scans", "gig_items"
+  add_foreign_key "gig_item_scans", "inventory_items"
   add_foreign_key "gig_items", "gigs"
   add_foreign_key "gig_items", "items"
   add_foreign_key "gig_payments", "gigs"

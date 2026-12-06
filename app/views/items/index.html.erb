@@ -1,24 +1,170 @@
-<div style="max-width: 1100px; margin: 40px auto; font-family: 'Inter', 'Segoe UI', sans-serif; padding: 0 20px;">
-  
+<div style="max-width: 1150px; margin: 32px auto; font-family: 'Inter', 'Segoe UI', sans-serif; padding: 0 18px;">
+
   <%# --- ENCABEZADO --- %>
-  <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 26px; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px;">
     <div>
-      <h1 style="color: #0f172a; margin: 0; font-size: 2.2em; font-weight: 800;">📦 Inventario</h1>
-      <p style="color: #64748b; margin: 5px 0 0 0; font-size: 1.1em;">Control de stock y estados de mantenimiento.</p>
+      <h1 style="color: #0f172a; margin: 0; font-size: 2.1em; font-weight: 800;">📦 Inventario &amp; Logística</h1>
+      <p style="color: #64748b; margin: 5px 0 0 0; font-size: 1em;">Radar en vivo de equipos en calle, retornos pendientes, fotos y etiquetas QR.</p>
     </div>
-    <%= link_to new_item_path, data: { tour: "items-new-btn" }, style: "text-decoration: none;" do %>
-      <div style="background: #2563eb; color: white; padding: 12px 24px; border-radius: 12px; font-weight: bold; display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 15px rgba(37, 99, 235, 0.2);">
-        <span style="font-size: 1.2em;">+</span> Nuevo Equipo
-      </div>
+
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <button type="button"
+              data-tour="items-qr-scan-btn"
+              onclick="window.GigQrScanner && window.GigQrScanner.open({ mode: 'lookup' })"
+              style="background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%); color: white; border: none; padding: 12px 18px; border-radius: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; box-shadow: 0 8px 16px rgba(14, 165, 233, 0.25); font-size: 0.94em;">
+        <span>📷</span> <span>Escanear QR</span>
+      </button>
+
+      <%= link_to qr_labels_items_path(category: params[:category], query: params[:query], status: params[:status]),
+          target: "_blank",
+          data: { tour: "items-qr-labels-btn" },
+          style: "text-decoration: none; background: #0f172a; color: white; padding: 12px 18px; border-radius: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18); font-size: 0.94em;" do %>
+        <span>🏷️</span> <span>Stickers QR</span>
+      <% end %>
+
+      <%= link_to new_item_path, data: { tour: "items-new-btn" }, style: "text-decoration: none;" do %>
+        <div style="background: #2563eb; color: white; padding: 12px 20px; border-radius: 12px; font-weight: 800; display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 15px rgba(37, 99, 235, 0.2); font-size: 0.94em;">
+          <span style="font-size: 1.15em;">+</span> Nuevo Equipo
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <%# --- RADAR EN VIVO DEL DEPÓSITO --- %>
+  <%
+    active_radar = params[:radar].to_s
+    radar_cards = [
+      {
+        key: "in_field",
+        icon: "🚚",
+        title: "En la Calle / Hoy",
+        value: "#{@radar[:in_field_units]} uds.",
+        sub: @radar[:today_gigs_count] > 0 ? "#{@radar[:today_gigs_count]} evento(s) hoy" : "Cargados en eventos",
+        accent: "#0284c7",
+        bg: "#f0f9ff",
+        border: "#bae6fd"
+      },
+      {
+        key: "pending_returns",
+        icon: "↩️",
+        title: "Retornos Pendientes",
+        value: "#{@radar[:pending_return_units]} uds.",
+        sub: @radar[:pending_return_gigs].any? ? "#{@radar[:pending_return_gigs].size} evento(s) sin cerrar" : "Todo devuelto al día",
+        accent: @radar[:pending_return_units] > 0 ? "#dc2626" : "#059669",
+        bg: @radar[:pending_return_units] > 0 ? "#fef2f2" : "#ecfdf5",
+        border: @radar[:pending_return_units] > 0 ? "#fecaca" : "#a7f3d0"
+      },
+      {
+        key: "risk",
+        icon: "⚠️",
+        title: "Riesgo Próx. 7 Días",
+        value: "#{@radar[:upcoming_risks].size} alerta(s)",
+        sub: @radar[:upcoming_risks].any? ? "Stock ajustado esta semana" : "Stock suficiente 7 días",
+        accent: @radar[:upcoming_risks].any? ? "#d97706" : "#059669",
+        bg: @radar[:upcoming_risks].any? ? "#fffbeb" : "#ecfdf5",
+        border: @radar[:upcoming_risks].any? ? "#fde68a" : "#a7f3d0"
+      },
+      {
+        key: "damaged",
+        icon: "🩺",
+        title: "Salud del Depósito",
+        value: "#{@radar[:operational_pct]}% listo",
+        sub: @radar[:broken_items_count] > 0 ? "#{@radar[:broken_items_count]} equipo(s) c/ novedad" : "#{@radar[:available_units]}/#{@radar[:total_units]} uds. al 100%",
+        accent: @radar[:operational_pct] < 85 ? "#d97706" : "#10b981",
+        bg: "#ffffff",
+        border: "#e2e8f0"
+      }
+    ]
+  %>
+
+  <div data-tour="items-radar" style="margin-bottom: 28px;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px;">
+      <% radar_cards.each do |card| %>
+        <% is_selected = (active_radar == card[:key]) %>
+        <% target_params = is_selected ? params.permit(:query, :category, :status) : params.permit(:query, :category, :status).merge(radar: card[:key]) %>
+        <%= link_to items_path(target_params),
+            style: "text-decoration: none; display: block; padding: 16px 18px; border-radius: 18px; background: #{card[:bg]}; border: 2px solid #{is_selected ? card[:accent] : card[:border]}; box-shadow: #{is_selected ? "0 10px 22px -6px #{card[:accent]}44" : '0 4px 10px rgba(0,0,0,0.03)'}; transition: transform 0.18s ease;" do %>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+            <span style="font-size: 0.78em; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: <%= card[:accent] %>;">
+              <%= card[:icon] %> <%= card[:title] %>
+            </span>
+            <% if is_selected %>
+              <span style="font-size: 0.7em; font-weight: 800; background: <%= card[:accent] %>; color: white; padding: 2px 8px; border-radius: 99px;">Activo</span>
+            <% end %>
+          </div>
+          <div style="font-size: 1.55em; font-weight: 900; color: #0f172a; line-height: 1.1;"><%= card[:value] %></div>
+          <div style="font-size: 0.8em; color: #64748b; font-weight: 600; margin-top: 4px;"><%= card[:sub] %></div>
+        <% end %>
+      <% end %>
+    </div>
+
+    <% if @radar[:pending_return_gigs].any? || @radar[:in_field_gigs].any? || @radar[:upcoming_risks].any? %>
+      <details style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,0.02);" <%= 'open' if @radar[:pending_return_gigs].any? %>>
+        <summary style="cursor: pointer; padding: 12px 18px; background: #f8fafc; font-weight: 800; font-size: 0.9em; color: #1e293b; display: flex; justify-content: space-between; align-items: center; user-select: none;">
+          <span>📡 Movimientos Activos &amp; Retornos en Vivo (<%= @radar[:pending_return_gigs].size %> retorno(s) · <%= @radar[:upcoming_risks].size %> alerta(s))</span>
+          <span style="font-size: 0.8em; color: #64748b;">Ver detalle ▾</span>
+        </summary>
+
+        <div style="padding: 16px 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; border-top: 1px solid #f1f5f9;">
+          <% @radar[:pending_return_gigs].each do |entry| %>
+            <% g = entry[:gig] %>
+            <div style="padding: 14px; border-radius: 14px; background: <%= entry[:overdue] ? '#fff1f2' : '#fffbeb' %>; border: 1px solid <%= entry[:overdue] ? '#fecdd3' : '#fde68a' %>;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
+                <span style="font-size: 0.72em; font-weight: 900; text-transform: uppercase; color: <%= entry[:overdue] ? '#be123c' : '#b45309' %>;">
+                  <%= entry[:overdue] ? '🚨 Retorno Atrasado' : '↩️ Retorno Hoy' %> · <%= g.date&.strftime("%d/%m") %>
+                </span>
+                <span style="background: white; border: 1px solid #e2e8f0; border-radius: 99px; padding: 2px 8px; font-size: 0.74em; font-weight: 800; color: #0f172a;">
+                  <%= entry[:missing_units] %> uds. afuera
+                </span>
+              </div>
+              <div style="font-weight: 800; color: #0f172a; font-size: 0.95em; margin-bottom: 6px;"><%= g.client_display_name %></div>
+              <div style="font-size: 0.78em; color: #475569; margin-bottom: 10px;">
+                <%= entry[:items].map { |ri| "#{ri.item&.name} (#{ri.loaded_quantity - ri.returned_quantity})" }.first(3).join(" · ") %>
+              </div>
+              <%= link_to gig_path(g, tab: "retorno", anchor: "inventory-checklist"),
+                  style: "display: inline-flex; align-items: center; gap: 6px; background: #0f172a; color: white; padding: 7px 12px; border-radius: 9px; font-size: 0.8em; font-weight: 700; text-decoration: none;" do %>
+                <span>📷 Escanear Retorno</span>
+              <% end %>
+            </div>
+          <% end %>
+
+          <% @radar[:upcoming_risks].first(3).each do |risk| %>
+            <div style="padding: 14px; border-radius: 14px; background: #fff7ed; border: 1px solid #fed7aa;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
+                <span style="font-size: 0.72em; font-weight: 900; text-transform: uppercase; color: #c2410c;">
+                  ⚠️ Conflicto <%= risk[:date].strftime("%d/%m/%Y") %>
+                </span>
+                <span style="background: #ef4444; color: white; border-radius: 99px; padding: 2px 8px; font-size: 0.74em; font-weight: 800;">
+                  Faltan <%= risk[:missing] %>
+                </span>
+              </div>
+              <div style="font-weight: 800; color: #0f172a; font-size: 0.95em; margin-bottom: 4px;"><%= risk[:item].name %></div>
+              <div style="font-size: 0.78em; color: #7c2d12; margin-bottom: 10px;">
+                Pedido: <strong><%= risk[:requested] %></strong> · Sanos: <strong><%= risk[:available] %></strong>
+              </div>
+              <%= link_to availability_dashboard_path,
+                  style: "display: inline-flex; align-items: center; gap: 6px; background: #c2410c; color: white; padding: 7px 12px; border-radius: 9px; font-size: 0.8em; font-weight: 700; text-decoration: none;" do %>
+                <span>⚡ Ver Conflicto</span>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </details>
     <% end %>
   </div>
 
-  <%# --- PANEL DE BÚSQUEDA AVANZADA (DESPLEGABLE) --- %>
-  <% 
-    has_active_item_filters = params[:query].present? || params[:category].present? || params[:status].present?
-  %>
+  <% if active_radar.present? %>
+    <% radar_label = { "in_field" => "En eventos hoy / cargados afuera", "pending_returns" => "Equipos con retorno pendiente", "risk" => "Equipos en conflicto próx. 7 días", "damaged" => "Equipos dañados o en Taller" }[active_radar] || active_radar %>
+    <div style="margin-bottom: 20px; padding: 12px 18px; border-radius: 14px; background: #eff6ff; border: 1px solid #bfdbfe; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <span style="font-weight: 800; color: #1d4ed8; font-size: 0.92em;">📡 Filtro Radar activo: <%= radar_label %></span>
+      <%= link_to "✕ Quitar filtro radar", items_path(params.permit(:query, :category, :status)), style: "color: #1e40af; font-weight: 800; font-size: 0.85em; text-decoration: none;" %>
+    </div>
+  <% end %>
 
-  <details data-tour="items-filters" style="background: #ffffff; border-radius: 20px; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 35px; overflow: hidden;" <%= 'open' if has_active_item_filters %>>
+  <%# --- PANEL DE BÚSQUEDA AVANZADA (DESPLEGABLE) --- %>
+  <% has_active_item_filters = params[:query].present? || params[:category].present? || params[:status].present? %>
+
+  <details data-tour="items-filters" style="background: #ffffff; border-radius: 20px; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 30px; overflow: hidden;" <%= 'open' if has_active_item_filters %>>
     <summary style="cursor: pointer; padding: 14px 24px; font-weight: 700; font-size: 0.95em; color: #0f172a; display: flex; justify-content: space-between; align-items: center; user-select: none; background: #f8fafc;">
       <div style="display: flex; align-items: center; gap: 10px;">
         <span style="font-size: 1.1em;">🔍</span>
@@ -28,7 +174,7 @@
             Filtro activo
           </span>
         <% else %>
-          <span style="color: #94a3b8; font-size: 0.82em; font-weight: normal;">(Haz clic para desplegar u ocultar)</span>
+          <span style="color: #94a3b8; font-size: 0.82em; font-weight: normal;">(Buscar por nombre, tipo o case/ubicación)</span>
         <% end %>
       </div>
       <span style="font-size: 0.8em; color: #64748b; font-weight: bold;">🔽 Desplegar / Contraer</span>
@@ -36,42 +182,43 @@
 
     <div style="padding: 25px; border-top: 1px solid #f1f5f9;">
       <%= form_with url: items_path, method: :get, local: true do |f| %>
-        
-        <%# Fila 1: Texto y Categoría %>
+        <% if params[:radar].present? %>
+          <%= hidden_field_tag :radar, params[:radar] %>
+        <% end %>
+
         <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 25px;">
-          <div style="flex: 2; min-width: 300px; position: relative;">
-            <%= f.text_field :query, value: params[:query], placeholder: "Buscar por nombre o tipo (ej: RCA, Yamaha...)", 
+          <div style="flex: 2; min-width: 280px; position: relative;">
+            <%= f.text_field :query, value: params[:query], placeholder: "Buscar por nombre, subcategoría o ubicación (ej: Case Negro, QSC...)",
                 style: "width: 100%; padding: 14px 14px 14px 44px; border: 2px solid #f1f5f9; border-radius: 14px; font-size: 0.95em; outline: none; transition: border-color 0.2s; box-sizing: border-box;" %>
             <span style="position: absolute; left: 16px; top: 16px; font-size: 1.1em; opacity: 0.5;">🔍</span>
           </div>
 
           <div style="flex: 1; min-width: 200px;">
-            <%= f.select :category, 
-                Item.categories, 
-                { include_blank: "📂 Todas las Categorías", selected: params[:category] }, 
+            <%= f.select :category,
+                Item.categories,
+                { include_blank: "📂 Todas las Categorías", selected: params[:category] },
                 { onchange: "this.form.submit()", style: "width: 100%; padding: 14px; border: 2px solid #f1f5f9; border-radius: 14px; background: white; cursor: pointer; font-weight: 500; color: #475569; font-size: 0.95em;" } %>
           </div>
         </div>
 
-        <%# Fila 2: Segmentación por Estado (Píldoras) %>
         <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
           <span style="font-size: 0.85em; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Estado:</span>
-          
+
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <% [["Excelente", "#10b981"], ["Operativo", "#f59e0b"], ["Dañado", "#ef4444"]].each do |status, color| %>
               <label style="cursor: pointer;">
                 <%= f.radio_button :status, status, checked: params[:status] == status, onchange: "this.form.submit()", style: "display: none;" %>
-                <div style="padding: 10px 20px; border-radius: 14px; font-size: 0.9em; font-weight: bold; 
-                            border: 2px solid <%= params[:status] == status ? color : '#f1f5f9' %>; 
-                            background: <%= params[:status] == status ? color : 'transparent' %>; 
-                            color: <%= params[:status] == status ? 'white' : '#64748b' %>; 
+                <div style="padding: 10px 20px; border-radius: 14px; font-size: 0.9em; font-weight: bold;
+                            border: 2px solid <%= params[:status] == status ? color : '#f1f5f9' %>;
+                            background: <%= params[:status] == status ? color : 'transparent' %>;
+                            color: <%= params[:status] == status ? 'white' : '#64748b' %>;
                             transition: all 0.2s ease;">
                   <%= status %>
                 </div>
               </label>
             <% end %>
 
-            <% if params[:status].present? || params[:query].present? || params[:category].present? %>
+            <% if has_active_item_filters || active_radar.present? %>
               <%= link_to "Limpiar filtros", items_path, style: "padding: 10px; color: #64748b; font-size: 0.85em; text-decoration: none; font-weight: 600;" %>
             <% end %>
           </div>
@@ -86,144 +233,175 @@
 
   <%# --- CREAR NUEVA CATEGORÍA Y SUB-CATEGORÍA (Líderes) --- %>
   <% if current_user.leader? %>
-    <div data-tour="items-categories" style="background: #ffffff; padding: 20px 30px; border-radius: 20px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px rgba(0,0,0,0.02); margin-bottom: 30px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
-      
-      <%# 1. Crear Categoría Principal %>
-      <div style="display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #f1f5f9; padding-right: 15px;">
-        <div style="margin-bottom: 10px;">
-          <h3 style="margin: 0; font-size: 1em; color: #0f172a; font-weight: bold; display: flex; align-items: center; gap: 8px;">
-            <span>📂</span> Categoría Principal
-          </h3>
-          <p style="margin: 4px 0 0 0; font-size: 0.85em; color: #64748b;">Agrega nuevas categorías mayores al inventario.</p>
+    <details data-tour="items-categories" style="background: #ffffff; border-radius: 20px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px rgba(0,0,0,0.02); margin-bottom: 30px; overflow: hidden;">
+      <summary style="cursor: pointer; padding: 14px 24px; font-weight: 700; font-size: 0.92em; color: #0f172a; display: flex; justify-content: space-between; align-items: center; user-select: none; background: #f8fafc;">
+        <span>📂 Organizar Categorías &amp; Sub-Categorías</span>
+        <span style="font-size: 0.8em; color: #64748b;">Desplegar ▾</span>
+      </summary>
+      <div style="padding: 20px 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; border-top: 1px solid #f1f5f9;">
+        <div style="display: flex; flex-direction: column; justify-content: space-between;">
+          <div style="margin-bottom: 10px;">
+            <h3 style="margin: 0; font-size: 1em; color: #0f172a; font-weight: bold;">📂 Categoría Principal</h3>
+            <p style="margin: 4px 0 0 0; font-size: 0.85em; color: #64748b;">Agrega nuevas categorías mayores al inventario.</p>
+          </div>
+          <%= form_with model: Category.new, url: categories_path, local: true, style: "display: flex; gap: 10px; align-items: center;" do |f| %>
+            <%= f.text_field :name, placeholder: "Ej: Tarimas / Mobiliario", required: true, style: "flex-grow: 1; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.9em; outline: none;" %>
+            <%= f.submit "＋ Categoría", style: "background: #10b981; color: white; border: none; padding: 10px 16px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 0.9em;" %>
+          <% end %>
         </div>
-        <%= form_with model: Category.new, url: categories_path, local: true, style: "display: flex; gap: 10px; align-items: center;" do |f| %>
-          <%= f.text_field :name, placeholder: "Ej: Cosas adicionales", required: true, style: "flex-grow: 1; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.9em; outline: none;" %>
-          <%= f.submit "＋ Categoría", style: "background: #10b981; color: white; border: none; padding: 10px 16px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 0.9em; transition: 0.2s;", onmouseover: "this.style.background='#059669'", onmouseout: "this.style.background='#10b981'" %>
-        <% end %>
-      </div>
 
-      <%# 2. Crear Sub-Categoría para cualquier categoría %>
-      <div style="display: flex; flex-direction: column; justify-content: space-between;">
-        <div style="margin-bottom: 10px;">
-          <h3 style="margin: 0; font-size: 1em; color: #0f172a; font-weight: bold; display: flex; align-items: center; gap: 8px;">
-            <span>🏷️</span> Sub-Categoría Específica
-          </h3>
-          <p style="margin: 4px 0 0 0; font-size: 0.85em; color: #64748b;">Agrega sub-categorías asociadas a cualquier categoría (ej: Dispositivos DJ -> Sparkulas).</p>
+        <div style="display: flex; flex-direction: column; justify-content: space-between;">
+          <div style="margin-bottom: 10px;">
+            <h3 style="margin: 0; font-size: 1em; color: #0f172a; font-weight: bold;">🏷️ Sub-Categoría Específica</h3>
+            <p style="margin: 4px 0 0 0; font-size: 0.85em; color: #64748b;">Agrega sub-categorías asociadas (ej: Luces -> Sparkulas).</p>
+          </div>
+          <%= form_with model: SubCategory.new, url: sub_categories_path, local: true, style: "display: flex; gap: 10px; align-items: center; flex-wrap: wrap;" do |f| %>
+            <%= f.select :category, Item.categories.map { |c| ["📂 #{c}", c] }, { prompt: "--- Categoría ---" }, required: true, style: "padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.9em; background: white; outline: none;" %>
+            <%= f.text_field :name, placeholder: "Ej: Sparkulas, Speakon...", required: true, style: "flex-grow: 1; min-width: 140px; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.9em; outline: none;" %>
+            <%= f.submit "＋ Sub-Categoría", style: "background: #0284c7; color: white; border: none; padding: 10px 16px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 0.9em;" %>
+          <% end %>
         </div>
-        <%= form_with model: SubCategory.new, url: sub_categories_path, local: true, style: "display: flex; gap: 10px; align-items: center; flex-wrap: wrap;" do |f| %>
-          <%= f.select :category, Item.categories.map { |c| ["📂 #{c}", c] }, { prompt: "--- Categoría ---" }, required: true, style: "padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.9em; background: white; outline: none;" %>
-          <%= f.text_field :name, placeholder: "Ej: Sparkulas, Speakon...", required: true, style: "flex-grow: 1; min-width: 140px; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.9em; outline: none;" %>
-          <%= f.submit "＋ Sub-Categoría", style: "background: #0284c7; color: white; border: none; padding: 10px 16px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 0.9em; transition: 0.2s;", onmouseover: "this.style.background='#0369a1'", onmouseout: "this.style.background='#0284c7'" %>
-        <% end %>
       </div>
-
-    </div>
+    </details>
   <% end %>
 
   <%# --- GRID DE TARJETAS --- %>
-  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 25px;">
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px;">
     <% @items.each do |item| %>
-      <% 
+      <%
         status_color = case item.status
                        when 'Excelente' then '#10b981'
                        when 'Operativo' then '#f59e0b'
                        when 'Dañado' then '#ef4444'
-                       else '#64748b' 
+                       else '#64748b'
                        end
-        
+
         status_bg = case item.status
-                    when 'Excelente' then '#ecfdf5' 
-                    when 'Operativo' then '#fffbeb' 
+                    when 'Excelente' then '#ecfdf5'
+                    when 'Operativo' then '#fffbeb'
                     when 'Dañado' then '#fef2f2'
                     else '#f8fafc'
                     end
+
+        in_field = @radar[:in_field_by_item][item.id].to_i
+        in_warehouse = [item.available_count - in_field, 0].max
       %>
-      <div style="background: white; border-radius: 20px; border: 1px solid #f1f5f9; padding: 25px; position: relative; transition: all 0.3s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.02);" 
-           onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 12px 20px rgba(0,0,0,0.08)';" 
-           onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 6px rgba(0,0,0,0.02)';" >
-        
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-          <span style="background: #eff6ff; color: #2563eb; padding: 5px 12px; border-radius: 10px; font-size: 0.75em; font-weight: 800; text-transform: uppercase;">
-            <%= item.category %>
-          </span>
-          <div style="width: 12px; height: 12px; border-radius: 50%; background: <%= status_color %>; box-shadow: 0 0 8px <%= status_color %>66;"></div>
-        </div>
+      <div style="background: white; border-radius: 20px; border: 1px solid #e2e8f0; padding: 22px; position: relative; transition: all 0.25s ease; box-shadow: 0 4px 10px rgba(0,0,0,0.03); display: flex; flex-direction: column; justify-content: space-between;"
+           onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 14px 24px rgba(0,0,0,0.08)';"
+           onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 10px rgba(0,0,0,0.03)';" >
 
-        <div style="margin-bottom: 20px;">
-          <h3 style="color: #0f172a; margin: 0; font-size: 1.3em; font-weight: 700;">🏷️ <%= item.name %></h3>
-          <div style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px;">
-            
-            <% if item.sub_category.present? %>
-              <span style="color: #6366f1; background: #eef2ff; padding: 2px 8px; border-radius: 6px; font-size: 0.75em; font-weight: 600; border: 1px solid #e0e7ff;">
-                🔌 <%= item.sub_category %>
-              </span>
-            <% else %>
-              <span style="color: #475569; background: #f1f5f9; padding: 2px 8px; border-radius: 6px; font-size: 0.75em; font-weight: 600; border: 1px solid #e2e8f0;">
-                📦 <%= item.category %>
-              </span>
-            <% end %>
-            
-            <% if item.status == 'Dañado' %>
-              <span style="color: #b91c1c; background: #fee2e2; padding: 2px 8px; border-radius: 6px; font-size: 0.75em; font-weight: 800; border: 1px dashed #ef4444;">
-                ⚠️ MARCADO CON TIRRO
-              </span>
-            <% end %>
-          </div>
-        </div>
-        
-        <div style="display: flex; justify-content: space-between; align-items: center; background: <%= status_bg %>; padding: 15px; border-radius: 15px; margin-bottom: 20px; border: 1px solid <%= status_color %>33;">
-          <div>
-            <span style="display: block; font-size: 0.75em; color: #64748b; font-weight: bold; text-transform: uppercase;">Cantidad</span>
-            <span style="font-weight: 800; color: #1e293b; font-size: 1.2em;">
-              ✖️ <%= item.total_count %>
-              <% if item.damaged_count > 0 %>
-                <span style="color: #ef4444; font-size: 0.8em; font-weight: bold; margin-left: 6px;">(<%= item.damaged_count %> dañados)</span>
+        <div>
+          <%# Top Badges %>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px;">
+            <span style="background: #eff6ff; color: #2563eb; padding: 4px 11px; border-radius: 99px; font-size: 0.74em; font-weight: 800; text-transform: uppercase;">
+              <%= item.category %>
+            </span>
+
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <%= link_to qr_labels_item_path(item), target: "_blank", title: "Imprimir sticker QR de #{item.name}", style: "text-decoration: none; background: #f1f5f9; color: #0f172a; padding: 4px 9px; border-radius: 8px; font-size: 0.74em; font-weight: 800; border: 1px solid #cbd5e1;" do %>
+                🏷️ QR
               <% end %>
-            </span>
+              <div style="width: 11px; height: 11px; border-radius: 50%; background: <%= status_color %>; box-shadow: 0 0 8px <%= status_color %>66;"></div>
+            </div>
           </div>
-          
-          <div style="text-align: right;">
-            <span style="display: block; font-size: 0.75em; color: #64748b; font-weight: bold; text-transform: uppercase;">Estado</span>
-            <span style="font-weight: 800; color: <%= status_color %>;">
-              <%= item.status %>
-            </span>
+
+          <%# Foto + Título %>
+          <div style="display: flex; gap: 14px; align-items: flex-start; margin-bottom: 14px;">
+            <% if item.image_base64.present? %>
+              <img src="<%= item.image_base64 %>" alt="<%= item.name %>" style="width: 66px; height: 66px; object-fit: cover; border-radius: 14px; border: 1px solid #cbd5e1; flex-shrink: 0;" />
+            <% else %>
+              <div style="width: 66px; height: 66px; border-radius: 14px; background: linear-gradient(135deg, #f8fafc, #e2e8f0); display: flex; align-items: center; justify-content: center; font-size: 1.65em; flex-shrink: 0; border: 1px solid #e2e8f0;">
+                🎛️
+              </div>
+            <% end %>
+
+            <div style="min-width: 0; flex: 1;">
+              <h3 style="color: #0f172a; margin: 0; font-size: 1.18em; font-weight: 800; line-height: 1.25;"><%= item.name %></h3>
+
+              <div style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px;">
+                <% if item.sub_category.present? %>
+                  <span style="color: #6366f1; background: #eef2ff; padding: 2px 8px; border-radius: 6px; font-size: 0.74em; font-weight: 700; border: 1px solid #e0e7ff;">
+                    🔌 <%= item.sub_category %>
+                  </span>
+                <% end %>
+
+                <% if item.storage_location.present? %>
+                  <span style="color: #0369a1; background: #f0f9ff; padding: 2px 8px; border-radius: 6px; font-size: 0.74em; font-weight: 700; border: 1px solid #bae6fd;">
+                    📍 <%= item.storage_location %>
+                  </span>
+                <% end %>
+
+                <% if item.packing_photo_base64.present? %>
+                  <span style="color: #047857; background: #ecfdf5; padding: 2px 8px; border-radius: 6px; font-size: 0.74em; font-weight: 700; border: 1px solid #a7f3d0;">
+                    🎒 Guía Empaque
+                  </span>
+                <% end %>
+
+                <% if item.status == 'Dañado' %>
+                  <span style="color: #b91c1c; background: #fee2e2; padding: 2px 8px; border-radius: 6px; font-size: 0.74em; font-weight: 800; border: 1px dashed #ef4444;">
+                    ⚠️ MARCADO CON TIRRO
+                  </span>
+                <% end %>
+              </div>
+            </div>
+          </div>
+
+          <%# Métrica de Stock en Vivo %>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: <%= status_bg %>; padding: 12px; border-radius: 14px; margin-bottom: 16px; border: 1px solid <%= status_color %>33; text-align: center;">
+            <div>
+              <span style="display: block; font-size: 0.68em; color: #64748b; font-weight: 800; text-transform: uppercase;">Bodega</span>
+              <span style="font-weight: 900; color: #0f172a; font-size: 1.08em;"><%= in_warehouse %>/<%= item.total_count %></span>
+            </div>
+            <div>
+              <span style="display: block; font-size: 0.68em; color: #64748b; font-weight: 800; text-transform: uppercase;">En Calle</span>
+              <span style="font-weight: 900; color: <%= in_field > 0 ? '#0284c7' : '#64748b' %>; font-size: 1.08em;"><%= in_field %></span>
+            </div>
+            <div>
+              <span style="display: block; font-size: 0.68em; color: #64748b; font-weight: 800; text-transform: uppercase;">Estado</span>
+              <span style="font-weight: 900; color: <%= status_color %>; font-size: 0.92em;"><%= item.status %></span>
+            </div>
           </div>
         </div>
 
-        <%# --- ACCIONES ACTUALIZADAS: VER, EDITAR Y BORRAR CON TEXTO --- %>
-        <div style="display: flex; gap: 8px; margin-bottom: 10px;">
-          <%= link_to item_path(item), style: "flex: 1.5; text-align: center; padding: 10px; background: #2563eb; border-radius: 10px; text-decoration: none; color: white; font-size: 0.85em; font-weight: bold; transition: all 0.2s; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.15);" do %>
-            👁️ Ver
-          <% end %>
-          
-          <%= link_to edit_item_path(item), style: "flex: 1.2; text-align: center; padding: 10px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 10px; text-decoration: none; color: #475569; font-size: 0.85em; font-weight: bold; transition: all 0.2s;" do %>
-            📝 Editar
-          <% end %>
-          
-          <%= link_to item_path(item), data: { turbo_method: :delete, turbo_confirm: "¿Eliminar este equipo?" }, style: "flex: 1.2; text-align: center; padding: 10px; background: #fff1f2; border: 1px solid #ffe4e6; border-radius: 10px; text-decoration: none; color: #e11d48; font-size: 0.85em; font-weight: bold; transition: all 0.2s;" do %>
-            🗑️ Borrar
-          <% end %>
-        </div>
+        <div>
+          <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+            <%= link_to item_path(item), style: "flex: 1.5; text-align: center; padding: 10px; background: #2563eb; border-radius: 10px; text-decoration: none; color: white; font-size: 0.84em; font-weight: 700; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.15);" do %>
+              👁️ Ver &amp; QR
+            <% end %>
 
-        <%# --- REPORTE RÁPIDO DE DAÑO AL TALLER --- %>
-        <details style="font-size: 0.85em;">
-          <summary style="cursor: pointer; color: #dc2626; font-weight: 800; padding: 9px 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; text-align: center; list-style: none; user-select: none;">
-            🛠️ Reportar Daño a Taller
-          </summary>
-          <%= form_with url: report_damage_item_path(item), method: :post, local: true, style: "margin-top: 10px; background: #fff5f5; padding: 12px; border-radius: 12px; border: 1px solid #fecaca;" do |f| %>
-            <label style="display: block; font-weight: bold; color: #991b1b; margin-bottom: 4px; font-size: 0.82em;">¿Qué problema presenta?</label>
-            <%= f.text_field :description, placeholder: "Ej: Cable roto, corneta distorsiona...", required: true, style: "width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #fca5a5; font-size: 0.9em; box-sizing: border-box; margin-bottom: 8px; outline: none;" %>
-            <%= f.submit "⚠️ Enviar a Taller", style: "width: 100%; background: #ef4444; color: white; border: none; padding: 9px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.9em; transition: 0.2s;" %>
-          <% end %>
-        </details>
+            <%= link_to edit_item_path(item), style: "flex: 1.2; text-align: center; padding: 10px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 10px; text-decoration: none; color: #475569; font-size: 0.84em; font-weight: 700;" do %>
+              📝 Editar
+            <% end %>
+
+            <%= link_to item_path(item), data: { turbo_method: :delete, turbo_confirm: "¿Eliminar este equipo?" }, style: "flex: 1.1; text-align: center; padding: 10px; background: #fff1f2; border: 1px solid #ffe4e6; border-radius: 10px; text-decoration: none; color: #e11d48; font-size: 0.84em; font-weight: 700;" do %>
+              🗑️
+            <% end %>
+          </div>
+
+          <details style="font-size: 0.85em;">
+            <summary style="cursor: pointer; color: #dc2626; font-weight: 800; padding: 9px 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; text-align: center; list-style: none; user-select: none;">
+              🛠️ Reportar Daño a Taller
+            </summary>
+            <%= form_with url: report_damage_item_path(item), method: :post, local: true, style: "margin-top: 10px; background: #fff5f5; padding: 12px; border-radius: 12px; border: 1px solid #fecaca;" do |f| %>
+              <label style="display: block; font-weight: bold; color: #991b1b; margin-bottom: 4px; font-size: 0.82em;">¿Qué problema presenta?</label>
+              <%= f.text_field :description, placeholder: "Ej: Cable roto, corneta distorsiona...", required: true, style: "width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #fca5a5; font-size: 0.9em; box-sizing: border-box; margin-bottom: 8px; outline: none;" %>
+              <%= f.submit "⚠️ Enviar a Taller", style: "width: 100%; background: #ef4444; color: white; border: none; padding: 9px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.9em;" %>
+            <% end %>
+          </details>
+        </div>
       </div>
     <% end %>
   </div>
 
   <% if @items.empty? %>
-    <div style="text-align: center; padding: 80px 20px; color: #94a3b8; border: 2px dashed #e2e8f0; border-radius: 30px; margin-top: 20px;">
-      <p style="font-size: 1.2em; font-weight: 500;">No hay equipos que coincidan con la búsqueda. 🔍</p>
+    <div style="text-align: center; padding: 70px 20px; color: #94a3b8; border: 2px dashed #e2e8f0; border-radius: 30px; margin-top: 20px;">
+      <p style="font-size: 1.2em; font-weight: 600;">No hay equipos que coincidan con este filtro. 🔍</p>
+      <% if active_radar.present? || has_active_item_filters %>
+        <%= link_to "Ver todo el inventario", items_path, style: "display: inline-block; margin-top: 10px; background: #2563eb; color: white; padding: 10px 20px; border-radius: 10px; text-decoration: none; font-weight: 700;" %>
+      <% end %>
     </div>
   <% end %>
 
 </div>
+
+<%= render "shared/qr_scanner_modal" %>

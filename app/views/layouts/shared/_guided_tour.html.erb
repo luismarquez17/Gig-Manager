@@ -290,8 +290,8 @@
           steps: [
             {
               selector: '[data-tour="gig-header-actions"]',
-              title: "Modo Escenario y WhatsApp",
-              body: "Abre el Modo Escenario para el día del <%= event_word %>, genera fichas visuales o envía el enlace del portal por WhatsApp."
+              title: "WhatsApp y Ficha Visual",
+              body: "Genera fichas visuales para la banda o envía el enlace del portal y mensajes por WhatsApp en 1 clic."
             },
             {
               selector: '[data-tour="gig-payments-area"]',
@@ -307,26 +307,41 @@
               selector: '[data-tour="gig-timeline-area"]',
               title: "Cronograma en Tiempo Real",
               body: "Define los horarios clave del <%= event_word %> para que tu equipo y tu cliente estén sincronizados."
+            },
+            {
+              selector: '[data-tour="gig-qr-scan-btn"]',
+              title: "Escáner QR de Carga & Retorno",
+              body: "Apunta la cámara de tu celular a los stickers QR al subir y bajar equipos; evita olvidos o doble escaneo."
             }
           ]
         },
         items_index: {
-          areaTitle: "Inventario & Equipos",
+          areaTitle: "Inventario & Logística QR",
           steps: [
             {
+              selector: '[data-tour="items-radar"]',
+              title: "Radar de Bodega en Vivo",
+              body: "Mira al instante cuántos equipos están afuera hoy, retornos pendientes de eventos pasados, conflictos y salud del depósito."
+            },
+            {
+              selector: '[data-tour="items-qr-scan-btn"]',
+              title: "Escáner QR Universal",
+              body: "Apunta a cualquier sticker para ver su foto, ubicación exacta, cómo se guarda o enviarlo al Taller al instante."
+            },
+            {
+              selector: '[data-tour="items-qr-labels-btn"]',
+              title: "Imprimir Stickers QR",
+              body: "Genera etiquetas QR listas para recortar y pegar en tus cornetas, consolas, micrófonos o cases."
+            },
+            {
               selector: '[data-tour="items-new-btn"]',
-              title: "Agregar Nuevo Equipo",
-              body: "Registra instrumentos, sonido, luces o mobiliario con seriales, cantidades y códigos QR."
+              title: "Agregar Equipo con Fotos y Ubicación",
+              body: "Registra cada equipo con su foto real, guía visual de cómo se empaca, estuche y unidades físicas."
             },
             {
               selector: '[data-tour="items-filters"]',
-              title: "Buscador por Estado",
-              body: "Filtra al instante qué está Excelente, Operativo o Dañado para evitar sorpresas antes de un <%= event_word %>."
-            },
-            {
-              selector: '[data-tour="items-categories"]',
-              title: "Categorías Personalizadas",
-              body: "Crea categorías y sub-categorías para mantener ordenado todo tu inventario."
+              title: "Buscador por Estado o Case",
+              body: "Filtra por nombre, categoría, ubicación o estado para encontrar todo rápido antes de un <%= event_word %>."
             }
           ]
         },

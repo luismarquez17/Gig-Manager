@@ -1,108 +1,164 @@
-<div style="max-width: 800px; margin: 40px auto; font-family: 'Inter', 'Segoe UI', sans-serif; padding: 0 20px;">
-  
-  <%# Botón Volver %>
-  <%= link_to items_path, style: "text-decoration: none; color: #64748b; display: flex; align-items: center; gap: 8px; margin-bottom: 20px; font-weight: 600;" do %>
-    ← Volver al Inventario
-  <% end %>
+<div style="max-width: 860px; margin: 36px auto; font-family: 'Inter', 'Segoe UI', sans-serif; padding: 0 20px;">
 
-  <div style="background: white; border-radius: 24px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);">
-    
-    <%# Encabezado %>
-    <% 
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 12px; flex-wrap: wrap;">
+    <%= link_to items_path, style: "text-decoration: none; color: #64748b; display: inline-flex; align-items: center; gap: 8px; font-weight: 700;" do %>
+      ← Volver al Inventario
+    <% end %>
+
+    <%= link_to qr_labels_item_path(@item), target: "_blank", style: "text-decoration: none; background: #0f172a; color: white; padding: 10px 18px; border-radius: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; font-size: 0.9em;" do %>
+      🏷️ Imprimir Stickers QR
+    <% end %>
+  </div>
+
+  <div style="background: white; border-radius: 24px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08);">
+
+    <%
       status_color = case @item.status
                      when 'Excelente' then '#10b981'
                      when 'Operativo' then '#f59e0b'
                      when 'Dañado' then '#ef4444'
-                     else '#64748b' 
+                     else '#64748b'
                      end
+      in_field = @item.in_field_count
+      in_warehouse = [@item.available_count - in_field, 0].max
     %>
-    <div style="background: <%= status_color %>; padding: 40px; text-align: center; color: white;">
-      <span style="background: rgba(255,255,255,0.2); padding: 6px 16px; border-radius: 20px; font-size: 0.9em; font-weight: bold; text-transform: uppercase;">
-        <%= @item.category %>
-      </span>
-      <h1 style="margin: 15px 0 0 0; font-size: 2.5em; font-weight: 800;"><%= @item.name %></h1>
-    </div>
-
-    <div style="padding: 40px;">
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
-        
-        <%# Columna Izquierda: Datos Técnicos %>
+    <div style="background: linear-gradient(135deg, <%= status_color %> 0%, #0f172a 145%); padding: 32px; color: white; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 22px;">
+      <div style="display: flex; align-items: center; gap: 18px; flex: 1; min-width: 240px;">
+        <% if @item.image_base64.present? %>
+          <img src="<%= @item.image_base64 %>" alt="<%= @item.name %>" style="width: 96px; height: 96px; object-fit: cover; border-radius: 18px; border: 3px solid rgba(255,255,255,0.45); box-shadow: 0 8px 20px rgba(0,0,0,0.25); flex-shrink: 0;" />
+        <% end %>
         <div>
-          <h3 style="color: #94a3b8; font-size: 0.8em; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">Detalles Técnicos</h3>
-          
-          <div style="margin-bottom: 20px;">
-            <p style="margin: 0; color: #64748b; font-size: 0.9em;">Subcategoría / Tipo</p>
-            <p style="margin: 5px 0 0 0; color: #1e293b; font-weight: 700; font-size: 1.2em;">
-              <% if @item.sub_category.present? %>
-                <%# Si es un cable o luz con tipo específico %>
-                🔌 <%= @item.sub_category %>
-              <% else %>
-                <%# Respaldo: Si no tiene subcategoría, muestra la categoría principal %>
-                📦 <%= @item.category %>
-              <% end %>
-            </p>
-          </div>
-
-          <div style="margin-bottom: 20px;">
-            <p style="margin: 0; color: #64748b; font-size: 0.9em;">Stock Disponible</p>
-            <p style="margin: 5px 0 0 0; color: #1e293b; font-weight: 700; font-size: 1.2em;">✖️ <%= @item.available_count %> de <%= @item.total_count %> unidades</p>
-          </div>
-        </div>
-
-        <%# Columna Derecha: Estado %>
-        <div>
-          <h3 style="color: #94a3b8; font-size: 0.8em; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">Estado Actual</h3>
-          
-          <div style="display: inline-block; padding: 10px 20px; border-radius: 12px; background: <%= status_color %>15; border: 1px solid <%= status_color %>;">
-            <span style="color: <%= status_color %>; font-weight: 800; font-size: 1.2em;">
-               <%= @item.status %>
-            </span>
-          </div>
-
-          <% if @item.status == 'Dañado' %>
-            <div style="margin-top: 20px; padding: 15px; background: #fff1f2; border: 2px dashed #ef4444; border-radius: 12px;">
-              <p style="margin: 0; color: #b91c1c; font-weight: 700; font-size: 0.9em; line-height: 1.4;">
-                ⚠️ RECORDATORIO:<br>Este equipo debe estar marcado con tirro.
-              </p>
-            </div>
+          <span style="background: rgba(255,255,255,0.2); padding: 5px 14px; border-radius: 20px; font-size: 0.8em; font-weight: 800; text-transform: uppercase;">
+            <%= @item.category %>
+          </span>
+          <h1 style="margin: 10px 0 6px 0; font-size: 2.1em; font-weight: 900; line-height: 1.15;"><%= @item.name %></h1>
+          <% if @item.storage_location.present? %>
+            <div style="font-size: 0.92em; font-weight: 700; opacity: 0.95;">📍 <%= @item.storage_location %></div>
           <% end %>
         </div>
       </div>
 
-      <%# Notas Adicionales (Aparecen solo si existen) %>
-      <% if @item.notes.present? %>
-        <div style="margin-top: 30px; padding: 20px; background: #f8fafc; border-radius: 16px; border: 1px solid #e2e8f0;">
-          <h4 style="margin: 0 0 10px 0; color: #64748b; font-size: 0.8em; text-transform: uppercase; letter-spacing: 1px;">📝 Notas y Observaciones</h4>
-          <p style="margin: 0; color: #1e293b; line-height: 1.6; font-size: 1em;"><%= @item.notes %></p>
+      <%# QR Maestro del equipo / caja %>
+      <div style="background: white; color: #0f172a; padding: 12px 14px; border-radius: 16px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); flex-shrink: 0;">
+        <div style="width: 92px; height: 92px; margin: 0 auto;"><%= @item.qr_svg(module_px: 3) %></div>
+        <div style="font-family: ui-monospace, monospace; font-size: 0.72em; font-weight: 800; margin-top: 6px; color: #0f172a;"><%= @item.qr_token %></div>
+        <div style="font-size: 0.65em; color: #64748b; font-weight: 700;">QR Maestro</div>
+      </div>
+    </div>
+
+    <div style="padding: 32px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 26px;">
+        <div style="background: #f8fafc; padding: 16px; border-radius: 16px; border: 1px solid #e2e8f0;">
+          <div style="font-size: 0.75em; color: #64748b; font-weight: 800; text-transform: uppercase;">Subcategoría / Tipo</div>
+          <div style="margin-top: 6px; font-weight: 800; color: #0f172a; font-size: 1.05em;">
+            <%= @item.sub_category.presence || @item.category %>
+          </div>
+        </div>
+
+        <div style="background: #ecfdf5; padding: 16px; border-radius: 16px; border: 1px solid #a7f3d0;">
+          <div style="font-size: 0.75em; color: #047857; font-weight: 800; text-transform: uppercase;">En Bodega Ahora</div>
+          <div style="margin-top: 6px; font-weight: 900; color: #065f46; font-size: 1.25em;">
+            <%= in_warehouse %> <span style="font-size: 0.7em; font-weight: 600;">de <%= @item.total_count %></span>
+          </div>
+        </div>
+
+        <div style="background: #f0f9ff; padding: 16px; border-radius: 16px; border: 1px solid #bae6fd;">
+          <div style="font-size: 0.75em; color: #0369a1; font-weight: 800; text-transform: uppercase;">En Eventos / Afuera</div>
+          <div style="margin-top: 6px; font-weight: 900; color: #0c4a6e; font-size: 1.25em;">
+            <%= in_field %> uds.
+          </div>
+        </div>
+
+        <div style="background: <%= status_color %>15; padding: 16px; border-radius: 16px; border: 1px solid <%= status_color %>55;">
+          <div style="font-size: 0.75em; color: #64748b; font-weight: 800; text-transform: uppercase;">Estado General</div>
+          <div style="margin-top: 6px; font-weight: 900; color: <%= status_color %>; font-size: 1.15em;">
+            <%= @item.status %>
+          </div>
+        </div>
+      </div>
+
+      <% if @item.status == 'Dañado' %>
+        <div style="margin-bottom: 24px; padding: 15px 18px; background: #fff1f2; border: 2px dashed #ef4444; border-radius: 14px;">
+          <p style="margin: 0; color: #b91c1c; font-weight: 800; font-size: 0.92em;">
+            ⚠️ RECORDATORIO: Todas las unidades operativas deben estar revisadas y las averiadas marcadas con tirro.
+          </p>
         </div>
       <% end %>
 
-      <%# --- COPIAS INDIVIDUALES --- %>
-      <div style="margin-top: 30px; padding: 25px; background: #ffffff; border-radius: 20px; border: 1px solid #e2e8f0; box-shadow: 0 4px 10px rgba(0,0,0,0.02);">
-        <h3 style="margin: 0 0 15px 0; color: #1e293b; font-size: 1.2em; font-weight: 800;">📋 Unidades en Inventario</h3>
-        
+      <%# GUÍA VISUAL DE EMPAQUE %>
+      <% if @item.packing_photo_base64.present? %>
+        <div style="margin-bottom: 26px; padding: 20px; background: #f0f9ff; border-radius: 18px; border: 1px solid #bae6fd; display: flex; gap: 18px; align-items: center; flex-wrap: wrap;">
+          <img src="<%= @item.packing_photo_base64 %>" alt="Cómo se empaca <%= @item.name %>" onclick="document.getElementById('packing-zoom-modal').style.display='flex'" style="width: 140px; height: 110px; object-fit: cover; border-radius: 14px; border: 2px solid #7dd3fc; cursor: zoom-in;" />
+          <div style="flex: 1; min-width: 220px;">
+            <h4 style="margin: 0 0 6px 0; color: #0369a1; font-size: 1em; font-weight: 800;">🎒 Guía Visual de Empaque ("Cómo se guarda")</h4>
+            <p style="margin: 0 0 10px 0; color: #0c4a6e; font-size: 0.88em; line-height: 1.45;">
+              Referencia rápida para el staff sobre cómo acomodar este equipo, su case y cables incluidos. Toca la foto para ampliar.
+            </p>
+            <button type="button" onclick="document.getElementById('packing-zoom-modal').style.display='flex'" style="background: #0284c7; color: white; border: none; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 0.84em; cursor: pointer;">
+              🔍 Ampliar Guía de Empaque
+            </button>
+          </div>
+        </div>
+      <% end %>
+
+      <% if @item.notes.present? %>
+        <div style="margin-bottom: 26px; padding: 20px; background: #f8fafc; border-radius: 16px; border: 1px solid #e2e8f0;">
+          <h4 style="margin: 0 0 8px 0; color: #64748b; font-size: 0.8em; text-transform: uppercase; letter-spacing: 1px;">📝 Notas y Contenido del Case</h4>
+          <p style="margin: 0; color: #1e293b; line-height: 1.6; font-size: 0.98em; white-space: pre-line;"><%= @item.notes %></p>
+        </div>
+      <% end %>
+
+      <%# --- UNIDADES FÍSICAS INDIVIDUALES CON QR --- %>
+      <div style="margin-top: 24px; padding: 24px; background: #ffffff; border-radius: 20px; border: 1px solid #e2e8f0; box-shadow: 0 4px 10px rgba(0,0,0,0.02);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+          <h3 style="margin: 0; color: #1e293b; font-size: 1.18em; font-weight: 800;">📋 Unidades Físicas &amp; Códigos QR (<%= @units.size %>)</h3>
+          <span style="font-size: 0.8em; color: #64748b;">Cada sticker identifica una unidad exacta para evitar pérdidas o doble escaneo.</span>
+        </div>
+
         <div style="display: grid; gap: 12px;">
-          <% @item.inventory_items.order(id: :asc).each_with_index do |ii, index| %>
-            <%= form_with model: [ @item, ii ], local: true, style: "margin: 0;" do |f| %>
-              <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; background: #f8fafc; border-radius: 12px; border: 1px solid #f1f5f9; flex-wrap: wrap; gap: 15px;">
+          <% @units.each_with_index do |ii, index| %>
+            <% out_scan = ii.active_out_scan %>
+            <%= form_with model: [@item, ii], local: true, style: "margin: 0;" do |f| %>
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px; background: #f8fafc; border-radius: 14px; border: 1px solid <%= out_scan ? '#7dd3fc' : '#e2e8f0' %>; flex-wrap: wrap; gap: 14px;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <span style="font-weight: 800; color: #64748b; font-size: 1.1em;">#<%= index + 1 %></span>
+                  <div style="background: white; border: 1px solid #cbd5e1; border-radius: 10px; padding: 4px; width: 54px; height: 54px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <div style="width: 46px; height: 46px;"><%= ii.qr_svg(module_px: 2) %></div>
+                  </div>
                   <div>
-                    <%= f.label :serial_number, "Nº de Serie", style: "display: block; font-size: 0.75em; color: #64748b; font-weight: bold; text-transform: uppercase; margin-bottom: 4px;" %>
-                    <%= f.text_field :serial_number, placeholder: "Sin serial", style: "padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e0; font-size: 0.9em; width: 140px; box-sizing: border-box;" %>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                      <span style="font-weight: 900; color: #0f172a; font-size: 1em;">Unidad #<%= index + 1 %></span>
+                      <span style="font-family: ui-monospace, monospace; font-size: 0.75em; background: #e2e8f0; color: #0f172a; padding: 2px 7px; border-radius: 6px; font-weight: 700;"><%= ii.qr_token %></span>
+                      <% if out_scan %>
+                        <span style="background: #0284c7; color: white; font-size: 0.72em; font-weight: 800; padding: 2px 8px; border-radius: 99px;">
+                          🚚 En: <%= out_scan.gig_item.gig.client_display_name %>
+                        </span>
+                      <% end %>
+                    </div>
+
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+                      <div>
+                        <%= f.label :serial_number, "Nº Serie", style: "display: block; font-size: 0.68em; color: #64748b; font-weight: 800; text-transform: uppercase; margin-bottom: 2px;" %>
+                        <%= f.text_field :serial_number, placeholder: "Sin serial", style: "padding: 7px 10px; border-radius: 8px; border: 1px solid #cbd5e0; font-size: 0.85em; width: 130px; box-sizing: border-box;" %>
+                      </div>
+
+                      <div>
+                        <%= f.label :storage_location, "Case / Ubicación", style: "display: block; font-size: 0.68em; color: #64748b; font-weight: 800; text-transform: uppercase; margin-bottom: 2px;" %>
+                        <%= f.text_field :storage_location, placeholder: (@item.storage_location.presence || "Por defecto"), style: "padding: 7px 10px; border-radius: 8px; border: 1px solid #cbd5e0; font-size: 0.85em; width: 150px; box-sizing: border-box;" %>
+                      </div>
+
+                      <div>
+                        <%= f.label :status, "Estado", style: "display: block; font-size: 0.68em; color: #64748b; font-weight: 800; text-transform: uppercase; margin-bottom: 2px;" %>
+                        <%= f.select :status,
+                            [["Disponible", "available"], ["Dañado", "damaged"], ["Mantenimiento", "maintenance"]],
+                            {},
+                            { style: "padding: 7px 10px; border-radius: 8px; border: 1px solid #cbd5e0; font-size: 0.85em; background: white; cursor: pointer;" } %>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <div>
-                  <%= f.label :status, "Estado", style: "display: block; font-size: 0.75em; color: #64748b; font-weight: bold; text-transform: uppercase; margin-bottom: 4px;" %>
-                  <%= f.select :status, 
-                      [["Disponible", "available"], ["Dañado", "damaged"], ["Mantenimiento", "maintenance"]], 
-                      {}, 
-                      { style: "padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e0; font-size: 0.9em; background: white; cursor: pointer;" } %>
-                </div>
-
-                <div style="align-self: flex-end;">
-                  <%= f.submit "Actualizar", style: "background: #2563eb; color: white; padding: 9px 18px; border-radius: 8px; border: none; font-weight: bold; font-size: 0.9em; cursor: pointer; box-shadow: 0 4px 6px rgba(37, 99, 235, 0.1);" %>
+                <div style="margin-left: auto;">
+                  <%= f.submit "Guardar", style: "background: #2563eb; color: white; padding: 9px 16px; border-radius: 9px; border: none; font-weight: 700; font-size: 0.85em; cursor: pointer;" %>
                 </div>
               </div>
             <% end %>
@@ -110,47 +166,59 @@
         </div>
       </div>
 
-      <%# --- SECCIÓN REPORTE DIRECTO DE DAÑO AL TALLER --- %>
-      <div style="margin-top: 30px; padding: 25px; background: #fff5f5; border-radius: 20px; border: 1px solid #fecaca;">
-        <h3 style="margin: 0 0 8px 0; color: #991b1b; font-size: 1.15em; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+      <%# --- REPORTE DIRECTO DE DAÑO AL TALLER --- %>
+      <div style="margin-top: 26px; padding: 22px; background: #fff5f5; border-radius: 20px; border: 1px solid #fecaca;">
+        <h3 style="margin: 0 0 8px 0; color: #991b1b; font-size: 1.1em; font-weight: 800;">
           🛠️ Reportar Daño de este Equipo
         </h3>
         <p style="margin: 0 0 15px 0; color: #b91c1c; font-size: 0.88em; line-height: 1.4;">
-          Si este equipo o una de sus unidades sufrió un desperfecto, repórtalo aquí para enviarlo automáticamente al Taller de reparaciones.
+          Envía la unidad exacta con desperfecto al Taller de reparaciones.
         </p>
 
         <%= form_with url: report_damage_item_path(@item), method: :post, local: true, style: "display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;" do |f| %>
-          <% if @item.inventory_items.size > 1 %>
-            <div style="flex: 1; min-width: 180px;">
+          <% if @units.size > 1 %>
+            <div style="flex: 1; min-width: 190px;">
               <label style="display: block; font-size: 0.75em; color: #991b1b; font-weight: bold; text-transform: uppercase; margin-bottom: 4px;">Seleccionar Unidad</label>
-              <%= f.select :inventory_item_id, 
-                  @item.inventory_items.order(id: :asc).each_with_index.map { |ii, i| ["Unidad ##{i+1} #{ii.serial_number.present? ? "(#{ii.serial_number})" : ""} - #{ii.status}", ii.id] }, 
-                  { include_blank: "Cualquiera disponible" }, 
+              <%= f.select :inventory_item_id,
+                  @units.each_with_index.map { |ii, i| ["Unidad ##{i + 1} (#{ii.qr_token}) - #{ii.status_i18n_label}", ii.id] },
+                  { include_blank: "Cualquiera disponible" },
                   { style: "width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #fca5a5; font-size: 0.9em; background: white;" } %>
             </div>
           <% end %>
 
-          <div style="flex: 2; min-width: 250px;">
+          <div style="flex: 2; min-width: 240px;">
             <label style="display: block; font-size: 0.75em; color: #991b1b; font-weight: bold; text-transform: uppercase; margin-bottom: 4px;">Descripción del Daño / Falla</label>
             <%= f.text_field :description, placeholder: "Ej: Se cayó, conector doblado, no enciende...", required: true, style: "width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #fca5a5; font-size: 0.9em; box-sizing: border-box;" %>
           </div>
 
           <div>
-            <%= f.submit "🛠️ Enviar al Taller", style: "background: #ef4444; color: white; padding: 11px 20px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; font-size: 0.92em; box-shadow: 0 4px 10px rgba(239, 68, 68, 0.2);" %>
+            <%= f.submit "🛠️ Enviar al Taller", style: "background: #ef4444; color: white; padding: 11px 20px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; font-size: 0.92em;" %>
           </div>
         <% end %>
       </div>
 
-      <%# --- BOTONES DE ACCIÓN --- %>
-      <div style="margin-top: 40px; padding-top: 30px; border-top: 1px solid #f1f5f9; display: flex; gap: 15px;">
-        <%= link_to edit_item_path(@item), style: "flex: 3; text-align: center; background: #2563eb; color: white; padding: 18px; border-radius: 14px; text-decoration: none; font-weight: bold; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2); font-size: 1.1em;" do %>
-          📝 Editar Información
+      <%# --- ACCIONES --- %>
+      <div style="margin-top: 32px; padding-top: 24px; border-top: 1px solid #f1f5f9; display: flex; gap: 12px;">
+        <%= link_to edit_item_path(@item), style: "flex: 3; text-align: center; background: #2563eb; color: white; padding: 16px; border-radius: 14px; text-decoration: none; font-weight: 800; font-size: 1.05em;" do %>
+          📝 Editar Fotos, Ubicación e Info
         <% end %>
-        
-        <%= link_to item_path(@item), data: { turbo_method: :delete, turbo_confirm: "¿Estás seguro de eliminar este equipo del inventario?" }, style: "flex: 1; text-align: center; padding: 18px; background: #fff1f2; color: #e11d48; border-radius: 14px; text-decoration: none; font-weight: bold; border: 1px solid #ffe4e6;" do %>
+
+        <%= link_to item_path(@item), data: { turbo_method: :delete, turbo_confirm: "¿Estás seguro de eliminar este equipo del inventario?" }, style: "flex: 1; text-align: center; padding: 16px; background: #fff1f2; color: #e11d48; border-radius: 14px; text-decoration: none; font-weight: 800; border: 1px solid #ffe4e6;" do %>
           🗑️
         <% end %>
       </div>
     </div>
   </div>
 </div>
+
+<% if @item.packing_photo_base64.present? %>
+  <div id="packing-zoom-modal" onclick="this.style.display='none'" style="display: none; position: fixed; inset: 0; background: rgba(2,6,23,0.88); backdrop-filter: blur(6px); z-index: 99999; align-items: center; justify-content: center; padding: 20px;">
+    <div onclick="event.stopPropagation()" style="max-width: 720px; width: 100%; background: #0f172a; border-radius: 20px; padding: 16px; border: 1px solid #334155; text-align: center;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: white;">
+        <strong style="font-size: 1em;">🎒 Cómo se guarda: <%= @item.name %></strong>
+        <button type="button" onclick="document.getElementById('packing-zoom-modal').style.display='none'" style="background: rgba(255,255,255,0.1); border: none; color: white; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-weight: 800;">✕</button>
+      </div>
+      <img src="<%= @item.packing_photo_base64 %>" alt="Guía de empaque" style="width: 100%; max-height: 75vh; object-fit: contain; border-radius: 12px; background: #020617;" />
+    </div>
+  </div>
+<% end %>

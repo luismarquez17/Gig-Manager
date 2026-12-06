@@ -6,7 +6,53 @@ class Item < ApplicationRecord
   has_many :maintenance_records, dependent: :destroy
   has_many :inventory_items, dependent: :destroy
 
+  before_validation :ensure_qr_token
   after_save :sync_inventory_items_quantity
+
+  def self.resolve_qr_code(company, raw_code)
+    normalized = raw_code.to_s.strip.upcase
+    return nil if company.blank? || normalized.blank?
+
+    unit = InventoryItem.joins(:item)
+      .includes(:item)
+      .where(items: { company_id: company.id })
+      .where("UPPER(inventory_items.qr_token) = :code OR (inventory_items.serial_number IS NOT NULL AND inventory_items.serial_number <> '' AND UPPER(inventory_items.serial_number) = :code)", code: normalized)
+      .first
+
+    return { kind: :unit, item: unit.item, inventory_item: unit } if unit
+
+    item = Item.where(company_id: company.id)
+      .find_by("UPPER(qr_token) = :code", code: normalized)
+
+    return { kind: :item, item: item, inventory_item: nil } if item
+
+    nil
+  end
+
+  def ensure_qr_token
+    return if qr_token.present?
+
+    loop do
+      candidate = "GMI-#{SecureRandom.alphanumeric(8).upcase}"
+      unless Item.unscoped.exists?(qr_token: candidate)
+        self.qr_token = candidate
+        break
+      end
+    end
+  end
+
+  def qr_svg(module_px: 4)
+    ensure_qr_token
+    QrSvgGenerator.svg_for(qr_token, module_px: module_px)
+  end
+
+  def in_field_count
+    gig_items.where("loaded_quantity > returned_quantity").sum("loaded_quantity - returned_quantity").to_i
+  end
+
+  def warehouse_available_now
+    [available_count - in_field_count, 0].max
+  end
 
   def available_count
     inventory_items.loaded? ? inventory_items.select(&:available?).size : inventory_items.where(status: 'available').count

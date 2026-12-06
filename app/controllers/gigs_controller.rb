@@ -6,14 +6,14 @@ class GigsController < ApplicationController
   include Gigs::FinancialActions
   include Gigs::ViewFormats
 
-  before_action :require_leader!, except: [:show, :load_in_checklist, :my, :flashcard, :stage_mode]
+  before_action :require_leader!, except: [:show, :load_in_checklist, :my, :flashcard]
   before_action -> { require_module!(:gigs) }
   before_action -> { require_module!(:inventory) }, only: [:load_in_checklist, :add_kit]
-  before_action :require_staff_or_leader!, only: [:show, :load_in_checklist, :print_contract, :flashcard, :stage_mode]
-  before_action :check_gig_assignment, only: [:show, :load_in_checklist, :flashcard, :stage_mode]
+  before_action :require_staff_or_leader!, only: [:show, :load_in_checklist, :print_contract, :flashcard]
+  before_action :check_gig_assignment, only: [:show, :load_in_checklist, :flashcard]
   before_action :set_gig, only: [
     :add_kit, :assign_staff, :remove_staff, :update_staff_pay,
-    :print_contract, :flashcard, :stage_mode, :add_upsell,
+    :print_contract, :flashcard, :add_upsell,
     :adjust_price, :edit, :update, :destroy, :closeout,
     :process_closeout, :save_profit_to_goal
   ]
@@ -107,7 +107,7 @@ class GigsController < ApplicationController
 
   def show
     @gig = current_company.gigs.includes(:client, :gig_payments, :gig_timeline_items, :gig_upsell_requests, :employee_payments, staff_assignments: :user).find(params[:id])
-    @gig_items = @gig.gig_items.includes(:item).order('items.name ASC')
+    @gig_items = @gig.gig_items.includes(:item, gig_item_scans: :inventory_item).order('items.name ASC')
     @new_gig_item = GigItem.new
 
     if current_user.leader? || current_user.superadmin?

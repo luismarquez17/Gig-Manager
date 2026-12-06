@@ -2,14 +2,13 @@
 <%
   modal_id = "whatsapp-share-modal-#{gig.id}"
   portal_url = public_portal_url(token: gig.portal_token)
-  stage_url = stage_mode_gig_url(gig)
   client_phone = gig.client&.formatted_phone_for_whatsapp.presence
 
   # Plantillas generadas
   tpl_welcome = gig.whatsapp_client_welcome_text(portal_url)
   tpl_statement = gig.whatsapp_payment_statement_text(portal_url)
   tpl_schedule = gig.whatsapp_client_schedule_text(portal_url)
-  tpl_call_sheet_general = gig.whatsapp_staff_call_sheet_text(nil, stage_url)
+  tpl_call_sheet_general = gig.whatsapp_staff_call_sheet_text(nil)
 %>
 
 <div id="<%= modal_id %>" class="whatsapp-share-modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 9999; overflow-y: auto; padding: 20px 12px;" onclick="closeWhatsAppShareModal('<%= modal_id %>')">
@@ -195,7 +194,7 @@
             <% gig.staff_assignments.includes(:user).each do |assignment| %>
               <%
                 user = assignment.user
-                ind_text = gig.whatsapp_staff_call_sheet_text(user, stage_url)
+                ind_text = gig.whatsapp_staff_call_sheet_text(user)
                 user_phone = user.phone_number
                 user_snippet_id = "text-staff-#{gig.id}-#{assignment.id}"
               %>

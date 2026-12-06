@@ -3,7 +3,7 @@ class InventoryItemsController < ApplicationController
   before_action -> { require_module!(:inventory) }
 
   def update
-    @item = Item.find(params[:item_id])
+    @item = current_company.items.find(params[:item_id])
     @inventory_item = @item.inventory_items.find(params[:id])
     previous_status = @inventory_item.status
 
@@ -31,6 +31,6 @@ class InventoryItemsController < ApplicationController
   private
 
   def inventory_item_params
-    params.require(:inventory_item).permit(:status, :serial_number)
+    params.require(:inventory_item).permit(:status, :serial_number, :storage_location, :notes)
   end
 end

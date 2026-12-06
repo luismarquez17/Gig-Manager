@@ -121,7 +121,7 @@ module Gigs
       lines.join("\n")
     end
 
-    def whatsapp_staff_call_sheet_text(staff_user = nil, stage_url = nil)
+    def whatsapp_staff_call_sheet_text(staff_user = nil, _stage_url = nil)
       comp_name = company&.name.presence || "Gig Manager"
       dt = date ? date.strftime('%d/%m/%Y') : 'Por definir'
       loc = location.presence || 'Por definir'
@@ -163,10 +163,6 @@ module Gigs
 
       if (company.nil? || company.module_enabled?(:songs_repertoire)) && has_music_notes?
         lines << "🎵 *Notas:* #{music_notes.to_s.lines.first(2).map(&:strip).reject(&:blank?).join(' · ')}"
-      end
-
-      if stage_url.present?
-        lines << "⚡ *Detalles en vivo:* #{stage_url}"
       end
 
       lines.join("\n")

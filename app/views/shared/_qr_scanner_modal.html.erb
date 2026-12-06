@@ -1,0 +1,453 @@
+<%# --- ESCÁNER QR EN VIVO (CARGA, RETORNO Y CONSULTA UNIVERSAL) --- %>
+<div id="gm-qr-modal" style="display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 100005; align-items: center; justify-content: center; padding: 14px; font-family: 'Inter', system-ui, sans-serif;">
+  <div style="width: 100%; max-width: 520px; max-height: 94vh; overflow-y: auto; background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 24px; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55); overflow-x: hidden;">
+
+    <%# Cabecera Modal %>
+    <div style="padding: 16px 20px; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+      <div>
+        <div id="gm-qr-mode-badge" style="font-size: 0.72rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.6px; color: #38bdf8;">📷 Escáner QR</div>
+        <h3 id="gm-qr-modal-title" style="margin: 2px 0 0 0; font-size: 1.1rem; font-weight: 900; color: #ffffff;">Apunta al Sticker QR</h3>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <button type="button" id="gm-qr-torch-btn" onclick="window.GigQrScanner.toggleTorch()" style="display: none; background: rgba(250, 204, 21, 0.16); border: 1px solid rgba(250, 204, 21, 0.4); color: #fde047; padding: 7px 12px; border-radius: 10px; font-weight: 800; font-size: 0.78rem; cursor: pointer;">
+          🔦 Linterna
+        </button>
+        <button type="button" onclick="window.GigQrScanner.close()" style="background: rgba(255,255,255,0.1); border: none; color: #cbd5e1; width: 34px; height: 34px; border-radius: 50%; font-size: 1rem; font-weight: 800; cursor: pointer;">
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <div style="padding: 16px 18px 20px 18px;">
+      <%# Visor de Cámara %>
+      <div style="position: relative; width: 100%; border-radius: 18px; overflow: hidden; background: #020617; border: 2px solid #1e293b; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center;">
+        <video id="gm-qr-video" playsinline muted autoplay style="width: 100%; height: 100%; object-fit: cover; display: block;"></video>
+        <canvas id="gm-qr-canvas" style="display: none;"></canvas>
+
+        <%# Marco guía tipo escáner %>
+        <div id="gm-qr-reticle" style="pointer-events: none; position: absolute; width: 64%; height: 64%; border: 2px solid rgba(56, 189, 248, 0.85); border-radius: 18px; box-shadow: 0 0 0 999px rgba(2, 6, 23, 0.38);">
+          <div style="position: absolute; top: 50%; left: 6%; right: 6%; height: 2px; background: linear-gradient(90deg, transparent, #38bdf8, transparent); opacity: 0.9;"></div>
+        </div>
+
+        <div id="gm-qr-camera-fallback" style="display: none; position: absolute; inset: 0; background: #020617; padding: 20px; text-align: center; flex-direction: column; align-items: center; justify-content: center; gap: 10px;">
+          <div style="font-size: 2rem;">📷</div>
+          <div id="gm-qr-camera-msg" style="font-size: 0.86rem; color: #cbd5e1; font-weight: 600; max-width: 300px; line-height: 1.4;">
+            Activa la cámara o escribe el código del sticker abajo.
+          </div>
+          <button type="button" onclick="window.GigQrScanner.startCamera()" style="background: #2563eb; color: white; border: none; padding: 8px 16px; border-radius: 10px; font-weight: 800; font-size: 0.82rem; cursor: pointer;">
+            🔄 Reintentar Cámara
+          </button>
+        </div>
+      </div>
+
+      <%# Ingreso Manual / Fallback / Lector USB %>
+      <form onsubmit="event.preventDefault(); window.GigQrScanner.submitManualCode();" style="display: flex; gap: 8px; margin-top: 12px;">
+        <input id="gm-qr-manual-input" type="text" placeholder="Código (ej: GMU-8A2K...) o Nº de Serie" autocomplete="off"
+               style="flex: 1; padding: 11px 14px; border-radius: 12px; border: 1px solid #334155; background: #1e293b; color: white; font-size: 0.9rem; font-weight: 600; outline: none;" />
+        <button type="submit" style="background: #0ea5e9; color: #0f172a; border: none; padding: 11px 16px; border-radius: 12px; font-weight: 900; font-size: 0.86rem; cursor: pointer; white-space: nowrap;">
+          Verificar
+        </button>
+      </form>
+
+      <%# Tarjeta de Resultado Instantáneo %>
+      <div id="gm-qr-result" style="display: none; margin-top: 14px; border-radius: 16px; padding: 14px; border: 1px solid #334155; background: #1e293b;"></div>
+
+      <%# Bitácora breve de escaneos en esta sesión %>
+      <div id="gm-qr-history-wrap" style="display: none; margin-top: 14px;">
+        <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; margin-bottom: 6px;">
+          Escaneados en esta sesión
+        </div>
+        <div id="gm-qr-history" style="display: flex; flex-direction: column; gap: 6px; max-height: 145px; overflow-y: auto;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    var stream = null;
+    var rafId = null;
+    var scanning = false;
+    var lastScannedCode = null;
+    var lastScannedAt = 0;
+    var torchOn = false;
+    var currentConfig = { mode: 'lookup', gigId: null, onUpdate: null, onClose: null };
+    var jsQrPromise = null;
+    var barcodeDetector = null;
+    var busyRequest = false;
+
+    function getCsrf() {
+      var m = document.querySelector('meta[name="csrf-token"]');
+      return m ? m.getAttribute('content') : '';
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function ensureJsQrLoaded() {
+      if (window.jsQR) return Promise.resolve();
+      if (jsQrPromise) return jsQrPromise;
+
+      jsQrPromise = new Promise(function(resolve, reject) {
+        var s = document.createElement('script');
+        s.src = '/vendor/jsqr.js';
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+      return jsQrPromise;
+    }
+
+    function playScanTone(ok) {
+      try {
+        if (typeof playNotificationSound === 'function') {
+          playNotificationSound(ok ? 'pop' : 'urgent');
+        }
+        if (navigator.vibrate) {
+          navigator.vibrate(ok ? 60 : [80, 50, 80]);
+        }
+      } catch (e) {}
+    }
+
+    function stopCamera() {
+      scanning = false;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (stream) {
+        stream.getTracks().forEach(function(t) { t.stop(); });
+        stream = null;
+      }
+      torchOn = false;
+      var torchBtn = document.getElementById('gm-qr-torch-btn');
+      if (torchBtn) torchBtn.style.display = 'none';
+      var video = document.getElementById('gm-qr-video');
+      if (video) video.srcObject = null;
+    }
+
+    function showFallback(msg) {
+      var fb = document.getElementById('gm-qr-camera-fallback');
+      var txt = document.getElementById('gm-qr-camera-msg');
+      if (txt && msg) txt.textContent = msg;
+      if (fb) fb.style.display = 'flex';
+    }
+
+    function hideFallback() {
+      var fb = document.getElementById('gm-qr-camera-fallback');
+      if (fb) fb.style.display = 'none';
+    }
+
+    function startCamera() {
+      stopCamera();
+      hideFallback();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showFallback('Tu navegador bloqueó la cámara (usa HTTPS o escribe el código abajo).');
+        return;
+      }
+
+      Promise.all([
+        ensureJsQrLoaded().catch(function() {}),
+        navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        })
+      ]).then(function(results) {
+        stream = results[1];
+        var video = document.getElementById('gm-qr-video');
+        if (!video) return;
+        video.srcObject = stream;
+        video.play().catch(function() {});
+
+        try {
+          var track = stream.getVideoTracks()[0];
+          var caps = track && track.getCapabilities ? track.getCapabilities() : {};
+          var torchBtn = document.getElementById('gm-qr-torch-btn');
+          if (caps && caps.torch && torchBtn) {
+            torchBtn.style.display = 'inline-block';
+          }
+        } catch (e) {}
+
+        if ('BarcodeDetector' in window) {
+          try {
+            barcodeDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+          } catch (e) {
+            barcodeDetector = null;
+          }
+        }
+
+        scanning = true;
+        rafId = requestAnimationFrame(scanFrame);
+      }).catch(function() {
+        showFallback('No pudimos abrir la cámara (permiso denegado o sin webcam). Puedes ingresar el código abajo.');
+      });
+    }
+
+    function scanFrame() {
+      if (!scanning) return;
+
+      var video = document.getElementById('gm-qr-video');
+      var canvas = document.getElementById('gm-qr-canvas');
+      if (!video || !canvas || video.readyState < 2) {
+        rafId = requestAnimationFrame(scanFrame);
+        return;
+      }
+
+      var vw = video.videoWidth;
+      var vh = video.videoHeight;
+      if (vw && vh) {
+        if (barcodeDetector) {
+          barcodeDetector.detect(video).then(function(codes) {
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              handleDetectedCode(codes[0].rawValue);
+            }
+          }).catch(function() {});
+        } else if (window.jsQR) {
+          var scale = Math.min(1, 640 / vw);
+          var w = Math.round(vw * scale);
+          var h = Math.round(vh * scale);
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(video, 0, 0, w, h);
+          var imgData = ctx.getImageData(0, 0, w, h);
+          var decoded = window.jsQR(imgData.data, w, h, { inversionAttempts: 'dontInvert' });
+          if (decoded && decoded.data) {
+            handleDetectedCode(decoded.data);
+          }
+        }
+      }
+
+      if (scanning) {
+        setTimeout(function() {
+          if (scanning) rafId = requestAnimationFrame(scanFrame);
+        }, 180);
+      }
+    }
+
+    function handleDetectedCode(raw) {
+      var code = String(raw || '').trim();
+      if (!code || busyRequest) return;
+      var now = Date.now();
+      if (code === lastScannedCode && (now - lastScannedAt) < 1800) return;
+
+      lastScannedCode = code;
+      lastScannedAt = now;
+      processCode(code, false);
+    }
+
+    function appendHistory(ok, text) {
+      var wrap = document.getElementById('gm-qr-history-wrap');
+      var list = document.getElementById('gm-qr-history');
+      if (!wrap || !list) return;
+      wrap.style.display = 'block';
+      var row = document.createElement('div');
+      row.style.cssText = 'padding: 7px 10px; border-radius: 10px; font-size: 0.78rem; font-weight: 700; display: flex; justify-content: space-between; gap: 8px; ' +
+        (ok ? 'background: rgba(16,185,129,0.14); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.3);' : 'background: rgba(245,158,11,0.14); color: #fcd34d; border: 1px solid rgba(245,158,11,0.3);');
+      row.textContent = text;
+      list.insertBefore(row, list.firstChild);
+    }
+
+    function renderResultCard(data) {
+      var box = document.getElementById('gm-qr-result');
+      if (!box) return;
+
+      var ok = !!data.success;
+      var isWarning = !ok && (data.status === 'already_scanned' || data.status === 'already_returned' || data.status === 'over_limit' || data.status === 'not_in_checklist');
+      var borderColor = ok ? '#10b981' : (isWarning ? '#f59e0b' : '#ef4444');
+      var bgColor = ok ? 'rgba(6, 78, 59, 0.35)' : (isWarning ? 'rgba(120, 53, 15, 0.32)' : 'rgba(127, 29, 29, 0.35)');
+
+      box.style.display = 'block';
+      box.style.borderColor = borderColor;
+      box.style.background = bgColor;
+
+      var html = '';
+      if (data.item_name) {
+        html += '<div style="display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px;">';
+        if (data.image_base64) {
+          html += '<img src="' + escapeHtml(data.image_base64) + '" alt="" style="width: 56px; height: 56px; object-fit: cover; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); flex-shrink: 0;">';
+        }
+        html += '<div style="min-width: 0; flex: 1;">';
+        html += '<div style="font-weight: 900; font-size: 0.98rem; color: #ffffff;">' + escapeHtml(data.item_name) + (data.unit_number ? ' · #' + escapeHtml(data.unit_number) : '') + '</div>';
+        html += '<div style="font-size: 0.76rem; color: #cbd5e1; margin-top: 2px;">' + escapeHtml(data.category || '') + (data.storage_location ? ' · 📍 ' + escapeHtml(data.storage_location) : '') + (data.serial_number ? ' · S/N ' + escapeHtml(data.serial_number) : '') + '</div>';
+        html += '</div></div>';
+      }
+
+      if (data.message) {
+        html += '<div style="font-size: 0.86rem; font-weight: 700; color: #f8fafc; line-height: 1.4;">' + escapeHtml(data.message) + '</div>';
+      } else if (currentConfig.mode === 'lookup' && ok) {
+        html += '<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; text-align: center; background: rgba(15,23,42,0.55); padding: 10px; border-radius: 12px;">';
+        html += '<div><div style="font-size: 0.68rem; color: #94a3b8; font-weight: 700;">BODEGA</div><div style="font-weight: 900; color: #34d399;">' + Math.max(0, (data.available_count || 0) - (data.in_field_count || 0)) + '/' + (data.total_count || 0) + '</div></div>';
+        html += '<div><div style="font-size: 0.68rem; color: #94a3b8; font-weight: 700;">EN CALLE</div><div style="font-weight: 900; color: #38bdf8;">' + (data.in_field_count || 0) + '</div></div>';
+        html += '<div><div style="font-size: 0.68rem; color: #94a3b8; font-weight: 700;">ESTADO</div><div style="font-weight: 900; color: #f8fafc;">' + escapeHtml(data.unit_status_label || data.item_status || '') + '</div></div>';
+        html += '</div>';
+
+        if (data.active_out_gig) {
+          html += '<div style="margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(2,132,199,0.22); border: 1px solid rgba(56,189,248,0.4); font-size: 0.8rem; font-weight: 700; color: #bae6fd;">🚚 Actualmente en evento: ' + escapeHtml(data.active_out_gig.client) + ' (' + escapeHtml(data.active_out_gig.date) + ')</div>';
+        }
+      }
+
+      if (data.packing_photo_base64) {
+        html += '<div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.12);">';
+        html += '<div style="font-size: 0.72rem; font-weight: 800; color: #7dd3fc; margin-bottom: 6px;">🎒 GUÍA DE EMPAQUE (CÓMO SE GUARDA):</div>';
+        html += '<img src="' + escapeHtml(data.packing_photo_base64) + '" alt="Cómo se empaca" style="width: 100%; max-height: 140px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(125,211,252,0.4);">';
+        html += '</div>';
+      }
+
+      if (data.can_add_as_leader && data.status === 'not_in_checklist') {
+        html += '<button type="button" onclick="window.GigQrScanner.forceAddAndLoad(\'' + escapeHtml(data.code) + '\')" style="margin-top: 10px; width: 100%; background: #2563eb; color: white; border: none; padding: 10px; border-radius: 10px; font-weight: 800; font-size: 0.84rem; cursor: pointer;">➕ Agregar al checklist y Cargar</button>';
+      }
+
+      if (currentConfig.mode === 'lookup' && ok && data.item_url) {
+        html += '<div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;">';
+        html += '<a href="' + escapeHtml(data.item_url) + '" style="flex: 1; text-align: center; background: #2563eb; color: white; text-decoration: none; padding: 9px 12px; border-radius: 10px; font-weight: 800; font-size: 0.8rem;">👁️ Abrir Ficha Completa</a>';
+        html += '<button type="button" onclick="window.GigQrScanner.quickReportDamage(' + data.item_id + ', ' + (data.inventory_item_id || 'null') + ')" style="flex: 1; background: rgba(239,68,68,0.2); border: 1px solid rgba(248,113,113,0.45); color: #fecaca; padding: 9px 12px; border-radius: 10px; font-weight: 800; font-size: 0.8rem; cursor: pointer;">🛠️ Enviar a Taller</button>';
+        html += '</div>';
+      }
+
+      box.innerHTML = html;
+    }
+
+    function processCode(code, allowUnlisted) {
+      busyRequest = true;
+      var url = currentConfig.mode === 'lookup'
+        ? '/inventory_scans/lookup'
+        : ('/gigs/' + currentConfig.gigId + '/scan_equipment');
+
+      var payload = currentConfig.mode === 'lookup'
+        ? { code: code }
+        : { code: code, mode: currentConfig.mode, allow_unlisted: !!allowUnlisted };
+
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRF-Token': getCsrf()
+        },
+        body: JSON.stringify(payload)
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        busyRequest = false;
+        playScanTone(!!data.success);
+        renderResultCard(data);
+
+        if (data.message) {
+          appendHistory(!!data.success, data.message);
+        } else if (data.item_name) {
+          appendHistory(!!data.success, '🔍 ' + data.item_name + (data.unit_number ? ' #' + data.unit_number : ''));
+        }
+
+        if (data.success && typeof currentConfig.onUpdate === 'function') {
+          currentConfig.onUpdate(data);
+        }
+      })
+      .catch(function() {
+        busyRequest = false;
+        playScanTone(false);
+        renderResultCard({ success: false, message: 'Error de conexión al verificar el código QR.' });
+      });
+    }
+
+    window.GigQrScanner = {
+      open: function(opts) {
+        currentConfig = Object.assign({ mode: 'lookup', gigId: null, onUpdate: null, onClose: null }, opts || {});
+        var badge = document.getElementById('gm-qr-mode-badge');
+        var title = document.getElementById('gm-qr-modal-title');
+        var resBox = document.getElementById('gm-qr-result');
+        var histWrap = document.getElementById('gm-qr-history-wrap');
+        var histList = document.getElementById('gm-qr-history');
+        var manual = document.getElementById('gm-qr-manual-input');
+
+        if (resBox) resBox.style.display = 'none';
+        if (histWrap) histWrap.style.display = 'none';
+        if (histList) histList.innerHTML = '';
+        if (manual) manual.value = '';
+        lastScannedCode = null;
+        lastScannedAt = 0;
+
+        if (currentConfig.mode === 'load') {
+          if (badge) badge.textContent = '🚚 MODO CARGA EN VIVO';
+          if (title) title.textContent = 'Escanea cada equipo que sube';
+        } else if (currentConfig.mode === 'return') {
+          if (badge) badge.textContent = '↩️ MODO RETORNO EN VIVO';
+          if (title) title.textContent = 'Escanea cada equipo que regresa';
+        } else {
+          if (badge) badge.textContent = '📷 CONSULTA RÁPIDA DE BODEGA';
+          if (title) title.textContent = 'Apunta a cualquier Sticker QR';
+        }
+
+        var modal = document.getElementById('gm-qr-modal');
+        if (modal) modal.style.display = 'flex';
+        startCamera();
+      },
+
+      close: function() {
+        stopCamera();
+        var modal = document.getElementById('gm-qr-modal');
+        if (modal) modal.style.display = 'none';
+        if (typeof currentConfig.onClose === 'function') {
+          currentConfig.onClose();
+        }
+      },
+
+      startCamera: startCamera,
+
+      submitManualCode: function() {
+        var inp = document.getElementById('gm-qr-manual-input');
+        var code = inp ? inp.value.trim() : '';
+        if (!code) return;
+        processCode(code, false);
+        if (inp) inp.select();
+      },
+
+      forceAddAndLoad: function(code) {
+        processCode(code, true);
+      },
+
+      quickReportDamage: function(itemId, unitId) {
+        var reason = prompt('Describe brevemente el daño encontrado para enviarlo al Taller:');
+        if (!reason || !reason.trim()) return;
+
+        fetch('/items/' + itemId + '/report_damage', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-Token': getCsrf()
+          },
+          body: JSON.stringify({ inventory_item_id: unitId, description: reason.trim() })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          if (res.success) {
+            playScanTone(true);
+            renderResultCard({ success: true, message: res.message || '🛠️ Equipo enviado al Taller.' });
+          } else {
+            alert(res.error || 'No se pudo reportar el daño.');
+          }
+        })
+        .catch(function() { alert('Error de conexión.'); });
+      },
+
+      toggleTorch: function() {
+        if (!stream) return;
+        var track = stream.getVideoTracks()[0];
+        if (!track || !track.applyConstraints) return;
+        torchOn = !torchOn;
+        track.applyConstraints({ advanced: [{ torch: torchOn }] }).catch(function() {});
+      }
+    };
+
+    document.addEventListener('turbo:before-cache', stopCamera);
+  })();
+</script>

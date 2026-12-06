@@ -17,14 +17,5 @@ module Gigs
     def flashcard
       render layout: false
     end
-
-    def stage_mode
-      @gig = current_company.gigs.includes(:client, :gig_timeline_items, staff_assignments: :user, gig_items: :item).find(params[:id])
-      @timeline_items = @gig.gig_timeline_items.order(position: :asc, time: :asc)
-      @staff_assignments = @gig.staff_assignments.includes(:user)
-      @gig_items = @gig.gig_items.includes(:item).order('items.name ASC')
-      @songs = current_company.songs.where(active: true).order(genre: :asc, title: :asc) rescue []
-      render layout: false
-    end
   end
 end

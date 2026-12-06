@@ -55,3 +55,4 @@ end
 group :test do
   gem "minitest", "< 6"
 end
+gem "rqrcode", "~> 2.2"

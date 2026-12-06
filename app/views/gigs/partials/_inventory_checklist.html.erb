@@ -1,17 +1,55 @@
 <%# --- CHECKLIST DE INVENTARIO (solo si el módulo de inventario está activo y no es músico) --- %>
 <% if module_enabled?(:inventory) && !current_user.musician? %>
-  <div class="checklist-panel" style="background: white; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid #e2e8f0; overflow: hidden; margin-bottom: 50px;">
-    
+  <div id="inventory-checklist" class="checklist-panel" style="background: white; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid #e2e8f0; overflow: hidden; margin-bottom: 50px;">
+
     <%# CABECERA CHECKLIST %>
-    <div class="checklist-header" style="background: #f8fafc; padding: 20px 25px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+    <div class="checklist-header" style="background: #f8fafc; padding: 20px 25px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
       <div>
-        <h2 style="margin: 0; color: #1e293b; font-size: 1.3em; font-weight: 800;">✅ Checklist de Equipos</h2>
-        <p style="margin: 5px 0 0 0; color: #64748b; font-size: 0.9em;">Despacha tus equipos y verifica el retorno digitalmente para evitar pérdidas.</p>
+        <h2 style="margin: 0; color: #1e293b; font-size: 1.3em; font-weight: 800;">✅ Checklist de Equipos &amp; QR</h2>
+        <p style="margin: 5px 0 0 0; color: #64748b; font-size: 0.9em;">Despacha tus equipos escaneando QR y verifica el retorno para evitar pérdidas.</p>
       </div>
-      <div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+        <button type="button"
+                data-tour="gig-qr-scan-btn"
+                onclick="openGigQrScanner()"
+                style="background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%); color: white; border: none; padding: 10px 16px; border-radius: 10px; font-weight: 800; font-size: 0.9em; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 6px 14px rgba(14, 165, 233, 0.25);">
+          <span>📷</span> <span id="gig-qr-btn-label">Escanear Carga QR</span>
+        </button>
         <%= link_to "🖨️ Imprimir", load_in_checklist_gig_path(@gig), target: "_blank", style: "background: #f1f5f9; color: #475569; padding: 10px 18px; border-radius: 10px; text-decoration: none; font-weight: bold; border: 1px solid #cbd5e1; display: inline-block; transition: 0.2s; font-size: 0.9em;", onmouseover: "this.style.background='#e2e8f0'", onmouseout: "this.style.background='#f1f5f9'" %>
       </div>
     </div>
+
+    <%# BARRA DE PROGRESO LOGÍSTICO EN VIVO %>
+    <%
+      total_requested_units = @gig_items.sum(&:quantity)
+      total_loaded_units = @gig_items.sum(&:loaded_quantity)
+      total_returned_units = @gig_items.sum(&:returned_quantity)
+      load_pct = total_requested_units.positive? ? ((total_loaded_units.to_f / total_requested_units) * 100).round : 0
+      return_pct = total_loaded_units.positive? ? ((total_returned_units.to_f / total_loaded_units) * 100).round : 0
+    %>
+    <% if @gig_items.any? %>
+      <div id="logistics-live-progress" style="padding: 14px 25px 0 25px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+        <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 12px; padding: 10px 14px;">
+          <div style="display: flex; justify-content: space-between; font-size: 0.8em; font-weight: 800; color: #0369a1; margin-bottom: 6px;">
+            <span>🚚 Progreso de Carga</span>
+            <span id="live-load-counter"><%= total_loaded_units %> / <%= total_requested_units %> (<%= load_pct %>%)</span>
+          </div>
+          <div style="height: 7px; background: #e0f2fe; border-radius: 99px; overflow: hidden;">
+            <div id="live-load-bar" style="height: 100%; width: <%= load_pct %>%; background: linear-gradient(90deg, #0284c7, #22d3ee); transition: width 0.25s ease;"></div>
+          </div>
+        </div>
+
+        <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 10px 14px;">
+          <div style="display: flex; justify-content: space-between; font-size: 0.8em; font-weight: 800; color: #047857; margin-bottom: 6px;">
+            <span>↩️ Progreso de Retorno</span>
+            <span id="live-return-counter"><%= total_returned_units %> / <%= total_loaded_units %> (<%= return_pct %>%)</span>
+          </div>
+          <div style="height: 7px; background: #d1fae5; border-radius: 99px; overflow: hidden;">
+            <div id="live-return-bar" style="height: 100%; width: <%= return_pct %>%; background: linear-gradient(90deg, #059669, #34d399); transition: width 0.25s ease;"></div>
+          </div>
+        </div>
+      </div>
+    <% end %>
 
     <%# PESTAÑAS LOGÍSTICAS DE CARGA / RETORNO %>
     <div class="checklist-tabs" style="display: flex; background: #f1f5f9; padding: 6px; border-radius: 14px; margin: 20px 25px; gap: 5px;">
@@ -116,7 +154,7 @@
                 </div>
 
                 <%# 2. Columna modo Carga %>
-                <div class="col-mode col-carga" style="display: none; padding: 5px;">
+                <div id="carga-dot-<%= gi.id %>" class="col-mode col-carga" style="display: none; padding: 5px;">
                   <% if gi.loaded_quantity == gi.quantity %>
                     <span style="font-size: 1.4em; color: #10b981; cursor: default;" title="Cargado totalmente">🟢</span>
                   <% elsif gi.loaded_quantity > 0 %>
@@ -127,7 +165,7 @@
                 </div>
 
                 <%# 3. Columna modo Retorno %>
-                <div class="col-mode col-retorno" style="display: none; padding: 5px;">
+                <div id="retorno-dot-<%= gi.id %>" class="col-mode col-retorno" style="display: none; padding: 5px;">
                   <% if gi.discrepancy? %>
                     <span style="font-size: 1.4em; color: #ef4444; cursor: default;" title="Discrepancia detectada">🔴</span>
                   <% elsif gi.returned_all? %>
@@ -136,23 +174,41 @@
                     <span style="font-size: 1.4em; color: #cbd5e1; cursor: default;" title="Pendiente de retorno">⚪</span>
                   <% end %>
                 </div>
-                
+
+                <% if gi.item.image_base64.present? %>
+                  <img src="<%= gi.item.image_base64 %>" alt="<%= gi.item.name %>" style="width: 44px; height: 44px; object-fit: cover; border-radius: 10px; border: 1px solid #cbd5e1; flex-shrink: 0;" />
+                <% end %>
+
                 <%# INFORMACIÓN DEL ITEM %>
                 <div style="display: flex; flex-direction: column; flex-grow: 1;">
                   <span id="text-item-<%= gi.id %>" style="font-size: 1.1em; font-weight: bold; transition: color 0.2s; <%= gi.checked ? 'text-decoration: line-through; color: #94a3b8;' : 'color: #1e293b;' %>">
                     <%= gi.item.name %>
                   </span>
-                  
+
                   <div style="display: flex; gap: 8px; font-size: 0.82em; margin-top: 5px; flex-wrap: wrap; align-items: center;">
                     <span style="color: #64748b; background: #e2e8f0; padding: 2px 8px; border-radius: 4px;"><%= gi.item.category %></span>
-                    
+
+                    <% if gi.item.storage_location.present? %>
+                      <span style="color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; padding: 2px 8px; border-radius: 4px; font-weight: 700;">
+                        📍 <%= gi.item.storage_location %>
+                      </span>
+                    <% end %>
+
+                    <% if gi.item.packing_photo_base64.present? %>
+                      <button type="button"
+                              onclick="openPackingPreview('<%= j gi.item.name %>', '<%= j gi.item.packing_photo_base64 %>')"
+                              style="color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 4px; font-weight: 800; cursor: pointer; font-size: 1em;">
+                        🎒 Cómo se guarda
+                      </button>
+                    <% end %>
+
                     <%# Alertas %>
                     <% if item_damaged %>
                       <span style="color: #b91c1c; background: #fef2f2; border: 1px dashed #ef4444; padding: 2px 8px; border-radius: 4px; font-weight: 800;">
                         ⚠️ AVERIADO — Taller activo
                       </span>
                     <% end %>
-                    
+
                     <% if stock_conflict && !item_damaged %>
                       <span style="color: #c2410c; background: #fff7ed; border: 1px solid #fed7aa; padding: 2px 8px; border-radius: 4px; font-weight: 800;">
                         ⚡ Conflicto stock — <%= committed_elsewhere %> reservada(s) esta fecha
@@ -160,9 +216,21 @@
                     <% end %>
 
                     <%# Cantidad cargada y retornada en modo general %>
-                    <span class="col-general" style="color: #475569; background: #f1f5f9; padding: 2px 8px; border-radius: 4px;">
+                    <span id="general-summary-<%= gi.id %>" class="col-general" style="color: #475569; background: #f1f5f9; padding: 2px 8px; border-radius: 4px;">
                       Cargado: <strong><%= gi.loaded_quantity %></strong>/<%= gi.quantity %> | Retornado: <strong><%= gi.returned_quantity %></strong>/<%= gi.loaded_quantity %>
                     </span>
+                  </div>
+
+                  <%# Unidades físicas escaneadas (ej: afuera ahorita / cargadas) %>
+                  <%
+                    out_scans = gi.gig_item_scans.select { |s| s.loaded_at.present? && s.returned_at.nil? }
+                  %>
+                  <div id="scanned-units-<%= gi.id %>" style="margin-top: 6px; display: <%= out_scans.any? ? 'flex' : 'none' %>; gap: 6px; flex-wrap: wrap;">
+                    <% out_scans.each do |sc| %>
+                      <span style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 2px 8px; border-radius: 99px; font-size: 0.74em; font-weight: 800;">
+                        🏷️ Afuera: <%= sc.inventory_item&.qr_token %><%= sc.inventory_item&.serial_number.present? ? " (#{sc.inventory_item.serial_number})" : "" %>
+                      </span>
+                    <% end %>
                   </div>
                 </div>
               </div>
@@ -317,10 +385,17 @@
   <%# JAVASCRIPT %>
   <script>
     let currentGigItemId = null;
+    let currentLogisticsMode = 'general';
+    let qrAddedNewItem = false;
     const getCsrfToken = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
     // --- Cambio de pestaña de logística ---
     function switchLogisticsMode(mode) {
+      currentLogisticsMode = mode;
+      const qrLabel = document.getElementById('gig-qr-btn-label');
+      if (qrLabel) {
+        qrLabel.textContent = (mode === 'retorno') ? 'Escanear Retorno QR' : 'Escanear Carga QR';
+      }
       // 1. Alternar clases activas de pestañas
       document.querySelectorAll('.logistics-tab').forEach(btn => {
         btn.style.background = 'transparent';
@@ -377,6 +452,126 @@
       sendQuantityUpdate(gigItemId, loadedVal, returnedVal);
     }
 
+    function refreshChecklistProgressBars() {
+      let reqTotal = 0, loadTotal = 0, retTotal = 0;
+      document.querySelectorAll('[id^="loaded-display-"]').forEach(el => {
+        const parts = el.textContent.split('/');
+        const loaded = parseInt(parts[0].trim(), 10) || 0;
+        const req = parseInt(parts[1].trim(), 10) || 0;
+        loadTotal += loaded;
+        reqTotal += req;
+      });
+      document.querySelectorAll('[id^="returned-display-"]').forEach(el => {
+        const parts = el.textContent.split('/');
+        const ret = parseInt(parts[0].trim(), 10) || 0;
+        retTotal += ret;
+      });
+      const loadPct = reqTotal > 0 ? Math.round((loadTotal / reqTotal) * 100) : 0;
+      const retPct = loadTotal > 0 ? Math.round((retTotal / loadTotal) * 100) : 0;
+
+      const lCounter = document.getElementById('live-load-counter');
+      const lBar = document.getElementById('live-load-bar');
+      const rCounter = document.getElementById('live-return-counter');
+      const rBar = document.getElementById('live-return-bar');
+      if (lCounter) lCounter.textContent = `${loadTotal} / ${reqTotal} (${loadPct}%)`;
+      if (lBar) lBar.style.width = `${loadPct}%`;
+      if (rCounter) rCounter.textContent = `${retTotal} / ${loadTotal} (${retPct}%)`;
+      if (rBar) rBar.style.width = `${retPct}%`;
+    }
+
+    function applyChecklistRowData(gigItemData) {
+      if (!gigItemData || !gigItemData.id) return;
+      const gigItemId = gigItemData.id;
+      const row = document.getElementById(`gig-item-${gigItemId}`);
+      if (!row) {
+        qrAddedNewItem = true;
+        return;
+      }
+
+      const loadedDisplay = document.getElementById(`loaded-display-${gigItemId}`);
+      const returnedDisplay = document.getElementById(`returned-display-${gigItemId}`);
+      const generalSummary = document.getElementById(`general-summary-${gigItemId}`);
+      const cargaDot = document.getElementById(`carga-dot-${gigItemId}`);
+      const retornoDot = document.getElementById(`retorno-dot-${gigItemId}`);
+
+      if (loadedDisplay) loadedDisplay.textContent = `${gigItemData.loaded_quantity} / ${gigItemData.quantity}`;
+      if (returnedDisplay) returnedDisplay.textContent = `${gigItemData.returned_quantity} / ${gigItemData.loaded_quantity}`;
+      if (generalSummary) {
+        generalSummary.innerHTML = `Cargado: <strong>${gigItemData.loaded_quantity}</strong>/${gigItemData.quantity} | Retornado: <strong>${gigItemData.returned_quantity}</strong>/${gigItemData.loaded_quantity}`;
+      }
+      if (cargaDot) {
+        const icon = gigItemData.loaded_quantity >= gigItemData.quantity ? '🟢' : (gigItemData.loaded_quantity > 0 ? '🟡' : '⚪');
+        cargaDot.innerHTML = `<span style="font-size: 1.4em;">${icon}</span>`;
+      }
+      if (retornoDot) {
+        const icon = gigItemData.discrepancy ? '🔴' : (gigItemData.loaded_quantity > 0 && gigItemData.returned_quantity === gigItemData.loaded_quantity ? '🟢' : '⚪');
+        retornoDot.innerHTML = `<span style="font-size: 1.4em;">${icon}</span>`;
+      }
+
+      const discrepancyActions = document.getElementById(`discrepancy-actions-${gigItemId}`);
+      if (discrepancyActions) {
+        const diff = gigItemData.loaded_quantity - gigItemData.returned_quantity;
+        if (diff > 0) {
+          discrepancyActions.style.display = 'flex';
+          const qEl = document.getElementById(`discrepancy-qty-${gigItemId}`);
+          if (qEl) qEl.textContent = diff;
+        } else {
+          discrepancyActions.style.display = 'none';
+        }
+      }
+
+      const unitsBox = document.getElementById(`scanned-units-${gigItemId}`);
+      if (unitsBox && Array.isArray(gigItemData.units_out)) {
+        if (gigItemData.units_out.length > 0) {
+          unitsBox.style.display = 'flex';
+          unitsBox.innerHTML = gigItemData.units_out.map(u => {
+            const sn = u.serial_number ? ` (${u.serial_number})` : '';
+            return `<span style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 2px 8px; border-radius: 99px; font-size: 0.74em; font-weight: 800;">🏷️ Afuera: ${u.qr_token}${sn}</span>`;
+          }).join('');
+        } else {
+          unitsBox.style.display = 'none';
+          unitsBox.innerHTML = '';
+        }
+      }
+
+      refreshChecklistProgressBars();
+    }
+
+    function openGigQrScanner() {
+      if (!window.GigQrScanner) return;
+      qrAddedNewItem = false;
+      const scanMode = (currentLogisticsMode === 'retorno') ? 'return' : 'load';
+      window.GigQrScanner.open({
+        mode: scanMode,
+        gigId: <%= @gig.id %>,
+        onUpdate: function(res) {
+          if (res && res.gig_item) {
+            applyChecklistRowData(res.gig_item);
+          }
+        },
+        onClose: function() {
+          if (qrAddedNewItem) window.location.reload();
+        }
+      });
+    }
+
+    function openPackingPreview(itemName, imgSrc) {
+      const m = document.getElementById('checklist-packing-modal');
+      const title = document.getElementById('checklist-packing-title');
+      const img = document.getElementById('checklist-packing-img');
+      if (title) title.textContent = '🎒 Cómo se guarda: ' + itemName;
+      if (img) img.src = imgSrc;
+      if (m) m.style.display = 'flex';
+    }
+
+    (function initTabFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab');
+      if (tab === 'carga' || tab === 'retorno') {
+        switchLogisticsMode(tab);
+      }
+    })();
+
     function sendQuantityUpdate(gigItemId, loadedVal, returnedVal) {
       fetch(`/gig_items/${gigItemId}/update_quantities`, {
         method: 'PATCH',
@@ -414,6 +609,7 @@
               discrepancyActions.style.display = 'none';
             }
           }
+          refreshChecklistProgressBars();
         } else {
           alert("Error al actualizar cantidades: " + data.error);
         }
@@ -613,4 +809,16 @@
       });
     }
   </script>
+
+  <div id="checklist-packing-modal" onclick="this.style.display='none'" style="display: none; position: fixed; inset: 0; background: rgba(2,6,23,0.88); backdrop-filter: blur(6px); z-index: 100004; align-items: center; justify-content: center; padding: 20px;">
+    <div onclick="event.stopPropagation()" style="max-width: 680px; width: 100%; background: #0f172a; border-radius: 20px; padding: 16px; border: 1px solid #334155; text-align: center;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: white;">
+        <strong id="checklist-packing-title" style="font-size: 1em;">🎒 Guía de Empaque</strong>
+        <button type="button" onclick="document.getElementById('checklist-packing-modal').style.display='none'" style="background: rgba(255,255,255,0.1); border: none; color: white; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-weight: 800;">✕</button>
+      </div>
+      <img id="checklist-packing-img" src="" alt="Guía de empaque" style="width: 100%; max-height: 75vh; object-fit: contain; border-radius: 12px; background: #020617;" />
+    </div>
+  </div>
+
+  <%= render "shared/qr_scanner_modal" %>
 <% end %>
