@@ -203,6 +203,25 @@ class User < ApplicationRecord
     end
   end
 
+  # Devuelve el número real del usuario para WhatsApp sin hacer fallback al teléfono de la empresa
+  # ni aceptar números de relleno (ej. 0000000000).
+  def real_whatsapp_phone
+    raw = phone.presence
+    return nil if raw.blank?
+
+    digits = raw.to_s.gsub(/\D/, '')
+    return nil if digits.length < 7
+    return nil if digits.chars.uniq.length <= 2 || digits == '1234567890'
+
+    if digits.start_with?('0') && digits.length == 11
+      "58#{digits[1..]}"
+    elsif digits.length == 10 && digits.start_with?('4')
+      "58#{digits}"
+    else
+      digits
+    end
+  end
+
   def whatsapp_url(text: nil)
     number = formatted_phone_for_whatsapp
     return nil if number.blank?

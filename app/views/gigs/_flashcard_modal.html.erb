@@ -207,24 +207,127 @@
     </div>
 
     <!-- Modal Actions Footer -->
-    <div style="padding: 16px 20px; background: #0f172a; border-top: 1px solid rgba(255,255,255,0.08); display: flex; gap: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+    <div style="padding: 14px 18px; background: #0f172a; border-top: 1px solid rgba(255,255,255,0.08); display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap;">
       
-      <button type="button" onclick="closeFlashcardModal('<%= modal_id %>')" style="background: rgba(255,255,255,0.08); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: 0.88em; cursor: pointer;">
+      <button type="button" onclick="closeFlashcardModal('<%= modal_id %>')" style="background: rgba(255,255,255,0.08); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: 0.85em; cursor: pointer;">
         Cerrar
       </button>
 
-      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
         
         <!-- Copiar Imagen -->
-        <button type="button" id="copy-btn-<%= gig.id %>" onclick="copyFlashcardImage('<%= card_id %>', 'copy-btn-<%= gig.id %>')" style="background: #334155; color: white; border: 1px solid #475569; padding: 11px 16px; border-radius: 12px; font-weight: 700; font-size: 0.88em; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s;">
-          <span>📋</span> <span id="copy-text-<%= gig.id %>">Copiar Foto</span>
+        <button type="button" id="copy-btn-<%= gig.id %>" onclick="copyFlashcardImage('<%= card_id %>', 'copy-btn-<%= gig.id %>')" style="background: #334155; color: white; border: 1px solid #475569; padding: 9px 13px; border-radius: 10px; font-weight: 700; font-size: 0.85em; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: 0.2s;">
+          <span>📋</span> <span id="copy-text-<%= gig.id %>">Copiar</span>
         </button>
 
         <!-- Descargar Imagen PNG -->
-        <button type="button" id="download-btn-<%= gig.id %>" onclick="downloadFlashcardImage('<%= card_id %>', 'Flashcard_<%= client_name.parameterize.underscore %>_<%= gig.date&.strftime('%d_%m_%Y') || 'evento' %>', 'download-btn-<%= gig.id %>')" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none; padding: 11px 20px; border-radius: 12px; font-weight: 800; font-size: 0.92em; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35); transition: transform 0.15s, opacity 0.15s;">
-          <span>📥</span> <span id="download-text-<%= gig.id %>">Descargar Foto (PNG)</span>
+        <button type="button" id="download-btn-<%= gig.id %>" onclick="downloadFlashcardImage('<%= card_id %>', 'Flashcard_<%= client_name.parameterize.underscore %>_<%= gig.date&.strftime('%d_%m_%Y') || 'evento' %>', 'download-btn-<%= gig.id %>')" style="background: #1e293b; color: #e2e8f0; border: 1px solid #475569; padding: 9px 13px; border-radius: 10px; font-weight: 700; font-size: 0.85em; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: transform 0.15s, opacity 0.15s;">
+          <span>📥</span> <span id="download-text-<%= gig.id %>">PNG</span>
         </button>
 
+        <!-- Enviar Foto por WhatsApp -->
+        <button type="button" id="wa-toggle-btn-<%= gig.id %>" onclick="toggleFlashcardWaPanel('<%= gig.id %>', '<%= card_id %>')" style="background: linear-gradient(135deg, #25d366 0%, #16a34a 100%); color: white; border: none; padding: 9px 16px; border-radius: 10px; font-weight: 800; font-size: 0.88em; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(37, 211, 102, 0.35);">
+          <span>📲</span> <span>Enviar por WhatsApp</span>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Panel de Envío de Ficha por WhatsApp (Grupo + Integrantes) -->
+    <%
+      wa_caption = "📸 *Ficha del #{venue_mode? ? 'Evento' : 'Show'}* - #{client_name}\n📅 #{formatted_date}\n🚪 Llegada: #{arrival_time}#{gig.start_time.present? ? " | ⏰ Inicio: #{gig.start_time.strftime('%I:%M %p')}" : ''}"
+      encoded_wa_caption = ERB::Util.url_encode(wa_caption)
+      filename_base = "Ficha_#{client_name.parameterize.underscore}_#{gig.date&.strftime('%d_%m_%Y') || 'evento'}"
+      workers_with_real_phone = staff_list.select { |sa| sa.user&.real_whatsapp_phone.present? }
+    %>
+    <div id="wa-send-panel-<%= gig.id %>" style="display: none; padding: 16px 18px; background: #0b1220; border-top: 1px solid rgba(37, 211, 102, 0.35); color: #f8fafc;">
+      
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap;">
+        <div style="font-size: 0.88em; font-weight: 800; color: #4ade80; display: flex; align-items: center; gap: 6px;">
+          <span>📲</span> Enviar Ficha por WhatsApp
+        </div>
+        <span id="wa-copy-status-<%= gig.id %>" style="font-size: 0.74em; color: #94a3b8;">
+          Al pulsar cualquier botón se copia la foto para pegarla en el chat (o se adjunta directo en móvil).
+        </span>
+      </div>
+
+      <!-- 1. Enviar a Grupo Específico -->
+      <div style="background: rgba(37, 211, 102, 0.08); border: 1px solid rgba(37, 211, 102, 0.25); border-radius: 12px; padding: 12px; margin-bottom: 12px;">
+        <div style="font-size: 0.78em; font-weight: 800; color: #86efac; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+          👥 Enviar a un Grupo de WhatsApp
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px;">
+          <button type="button" onclick="shareFlashcardToGroup('<%= gig.id %>', '<%= card_id %>', '<%= filename_base %>', '<%= j wa_caption %>', this)" style="background: #25d366; color: #ffffff; border: none; padding: 8px 14px; border-radius: 9px; font-weight: 800; font-size: 0.82em; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+            <span>📤</span> Elegir Grupo en WhatsApp
+          </button>
+
+          <button type="button" id="wa-group-link-btn-<%= gig.id %>" onclick="openSavedWaGroup('<%= gig.id %>', '<%= card_id %>', '<%= filename_base %>', '<%= gig.company_id %>', this)" style="background: rgba(255,255,255,0.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.18); padding: 8px 12px; border-radius: 9px; font-weight: 700; font-size: 0.8em; cursor: pointer; display: none; align-items: center; gap: 5px;">
+            <span>🔗</span> Abrir Grupo Guardado
+          </button>
+        </div>
+
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <input type="url" id="wa-group-link-input-<%= gig.id %>" placeholder="Opcional: pega link de tu grupo (https://chat.whatsapp.com/...)" style="flex: 1; min-width: 0; background: rgba(15, 23, 42, 0.9); color: #f1f5f9; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 6px 10px; font-size: 0.78em;">
+          <button type="button" onclick="saveWaGroupLink('<%= gig.id %>', '<%= gig.company_id %>')" style="background: #334155; color: #e2e8f0; border: 1px solid #475569; padding: 6px 10px; border-radius: 8px; font-size: 0.76em; font-weight: 700; cursor: pointer; white-space: nowrap;">
+            Guardar Link
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Enviar a los Integrantes Seleccionados -->
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; flex-wrap: wrap;">
+          <div style="font-size: 0.78em; font-weight: 800; color: #c7d2fe; text-transform: uppercase; letter-spacing: 0.5px;">
+            🎸 Integrantes Seleccionados (<%= staff_list.count %>)
+          </div>
+          <% if workers_with_real_phone.any? %>
+            <button type="button" id="wa-next-worker-btn-<%= gig.id %>" onclick="sendNextWorkerFlashcard('<%= gig.id %>', '<%= card_id %>', '<%= filename_base %>', '<%= encoded_wa_caption %>')" style="background: #4f46e5; color: white; border: none; padding: 6px 12px; border-radius: 8px; font-size: 0.76em; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+              <span>🚀</span> Enviar 1 por 1 (<span id="wa-progress-<%= gig.id %>">0/<%= workers_with_real_phone.count %></span>)
+            </button>
+          <% end %>
+        </div>
+
+        <% if staff_list.any? %>
+          <div style="display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto;">
+            <% staff_list.each do |sa| %>
+              <%
+                user = sa.user
+                next unless user
+                real_phone = user.real_whatsapp_phone
+                has_real_phone = real_phone.present?
+                worker_row_id = "wa-worker-row-#{gig.id}-#{sa.id}"
+                worker_btn_id = "wa-worker-btn-#{gig.id}-#{sa.id}"
+              %>
+              <div id="<%= worker_row_id %>" class="<%= has_real_phone ? "wa-real-worker-#{gig.id}" : '' %>" data-sent="false" data-phone="<%= real_phone %>" data-name="<%= user.display_name %>" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <div style="min-width: 0; flex: 1;">
+                  <div style="font-size: 0.85em; font-weight: 800; color: #f8fafc; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <span><%= user.display_name %></span>
+                    <% if has_real_phone %>
+                      <span style="font-size: 0.82em; color: #4ade80; font-weight: 700;">📱 +<%= real_phone %></span>
+                    <% else %>
+                      <span style="background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); padding: 1px 6px; border-radius: 99px; font-size: 0.74em; font-weight: 700;">⚠️ Sin número real</span>
+                    <% end %>
+                  </div>
+                </div>
+
+                <% if has_real_phone %>
+                  <button type="button" id="<%= worker_btn_id %>" onclick="sendFlashcardToWorker('<%= gig.id %>', '<%= card_id %>', '<%= filename_base %>', '<%= real_phone %>', '<%= encoded_wa_caption %>', '<%= worker_row_id %>', this)" style="background: #25d366; color: white; border: none; padding: 6px 11px; border-radius: 8px; font-size: 0.78em; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">
+                    <span>📲</span> Enviar Foto
+                  </button>
+                <% else %>
+                  <button type="button" id="<%= worker_btn_id %>" onclick="sendFlashcardWithoutPhone('<%= gig.id %>', '<%= card_id %>', '<%= filename_base %>', '<%= j wa_caption %>', '<%= encoded_wa_caption %>', '<%= worker_row_id %>', this)" style="background: #475569; color: #f8fafc; border: 1px solid #64748b; padding: 6px 11px; border-radius: 8px; font-size: 0.76em; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">
+                    <span>📲</span> Elegir chat / grupo
+                  </button>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        <% else %>
+          <div style="background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.15); border-radius: 10px; padding: 12px; text-align: center; font-size: 0.82em; color: #94a3b8;">
+            No hay integrantes asignados todavía a este show. Usa el botón "Elegir Grupo en WhatsApp" arriba para enviarla directo al grupo.
+          </div>
+        <% end %>
       </div>
     </div>
 
@@ -369,5 +472,205 @@
         btn.style.opacity = '1';
       }
     }
+  }
+
+  window._flashcardBlobCache = window._flashcardBlobCache || {};
+
+  async function getOrRenderFlashcardBlob(cardId) {
+    if (window._flashcardBlobCache[cardId]) {
+      return window._flashcardBlobCache[cardId];
+    }
+    const card = document.getElementById(cardId);
+    if (!card) throw new Error('Tarjeta no encontrada');
+    const html2canvas = await window.loadHtml2Canvas();
+    const canvas = await html2canvas(card, {
+      scale: 2.5,
+      useCORS: true,
+      backgroundColor: '#0f172a',
+      logging: false
+    });
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('No se pudo generar la imagen PNG');
+    window._flashcardBlobCache[cardId] = blob;
+    return blob;
+  }
+
+  async function copyBlobOrFallbackDownload(blob, filenameBase, gigId) {
+    const statusEl = document.getElementById(`wa-copy-status-${gigId}`);
+    try {
+      if (navigator.clipboard && window.ClipboardItem) {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        if (statusEl) {
+          statusEl.textContent = '✅ Foto copiada al portapapeles. Pégala en WhatsApp (Cmd/Ctrl+V) y envía.';
+          statusEl.style.color = '#4ade80';
+        }
+        return 'copied';
+      }
+    } catch (e) {
+      console.warn('Clipboard image write failed, using download fallback:', e);
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${filenameBase}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    if (statusEl) {
+      statusEl.textContent = '📥 Foto descargada en tu dispositivo. Adjúntala en el chat de WhatsApp.';
+      statusEl.style.color = '#38bdf8';
+    }
+    return 'downloaded';
+  }
+
+  function loadSavedWaGroupLink(gigId, companyId) {
+    const input = document.getElementById(`wa-group-link-input-${gigId}`);
+    const openBtn = document.getElementById(`wa-group-link-btn-${gigId}`);
+    const saved = localStorage.getItem(`gig_manager_wa_group_${companyId || 'default'}`);
+    if (input && saved) input.value = saved;
+    if (openBtn) openBtn.style.display = saved ? 'inline-flex' : 'none';
+  }
+
+  function saveWaGroupLink(gigId, companyId) {
+    const input = document.getElementById(`wa-group-link-input-${gigId}`);
+    const openBtn = document.getElementById(`wa-group-link-btn-${gigId}`);
+    const val = (input?.value || '').trim();
+    const key = `gig_manager_wa_group_${companyId || 'default'}`;
+    if (val) {
+      localStorage.setItem(key, val);
+      if (openBtn) openBtn.style.display = 'inline-flex';
+      const statusEl = document.getElementById(`wa-copy-status-${gigId}`);
+      if (statusEl) {
+        statusEl.textContent = '✅ Link del grupo guardado para próximos eventos.';
+        statusEl.style.color = '#4ade80';
+      }
+    } else {
+      localStorage.removeItem(key);
+      if (openBtn) openBtn.style.display = 'none';
+    }
+  }
+
+  function toggleFlashcardWaPanel(gigId, cardId) {
+    const panel = document.getElementById(`wa-send-panel-${gigId}`);
+    if (!panel) return;
+    const willShow = panel.style.display === 'none' || panel.style.display === '';
+    panel.style.display = willShow ? 'block' : 'none';
+    if (willShow) {
+      const companyId = panel.querySelector('[id^="wa-group-link-btn-"]')?.getAttribute('onclick')?.match(/'([^']+)', this\)$/)?.[1] || '';
+      loadSavedWaGroupLink(gigId, companyId);
+      // Pre-renderizar la imagen en segundo plano para que al pulsar Enviar sea instantáneo
+      getOrRenderFlashcardBlob(cardId).catch(() => {});
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  async function shareFlashcardToGroup(gigId, cardId, filenameBase, rawCaption, btn) {
+    const original = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span>⏳ Preparando...</span>'; }
+    try {
+      const blob = await getOrRenderFlashcardBlob(cardId);
+      const file = new File([blob], `${filenameBase}.png`, { type: 'image/png' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: 'Ficha del Evento',
+          text: rawCaption
+        });
+      } else {
+        await copyBlobOrFallbackDownload(blob, filenameBase, gigId);
+        const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(rawCaption)}`;
+        window.open(waUrl, '_blank');
+      }
+    } catch (err) {
+      if (err && err.name !== 'AbortError') {
+        console.error('Error compartiendo a grupo:', err);
+        alert('No se pudo preparar la ficha. Intenta de nuevo.');
+      }
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = original; }
+    }
+  }
+
+  async function openSavedWaGroup(gigId, cardId, filenameBase, companyId, btn) {
+    const link = (document.getElementById(`wa-group-link-input-${gigId}`)?.value || localStorage.getItem(`gig_manager_wa_group_${companyId || 'default'}`) || '').trim();
+    if (!link) return;
+    const original = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span>⏳ Copiando...</span>'; }
+    try {
+      const blob = await getOrRenderFlashcardBlob(cardId);
+      await copyBlobOrFallbackDownload(blob, filenameBase, gigId);
+      window.open(link, '_blank');
+    } catch (err) {
+      console.error(err);
+      window.open(link, '_blank');
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = original; }
+    }
+  }
+
+  function markWorkerRowSent(gigId, rowId, btn) {
+    const row = document.getElementById(rowId);
+    if (row) {
+      row.dataset.sent = 'true';
+      row.style.borderColor = 'rgba(74, 222, 128, 0.45)';
+      row.style.background = 'rgba(34, 197, 94, 0.08)';
+    }
+    if (btn) {
+      btn.style.background = '#15803d';
+      btn.innerHTML = '<span>✓</span> <span>Abierto</span>';
+    }
+    const allReal = document.querySelectorAll(`.wa-real-worker-${gigId}`);
+    const sentCount = Array.from(allReal).filter((el) => el.dataset.sent === 'true').length;
+    const prog = document.getElementById(`wa-progress-${gigId}`);
+    if (prog) prog.textContent = `${sentCount}/${allReal.length}`;
+  }
+
+  async function sendFlashcardToWorker(gigId, cardId, filenameBase, phone, encodedCaption, rowId, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const blob = await getOrRenderFlashcardBlob(cardId);
+      await copyBlobOrFallbackDownload(blob, filenameBase, gigId);
+      markWorkerRowSent(gigId, rowId, btn);
+      window.open(`https://wa.me/${phone}?text=${encodedCaption}`, '_blank');
+    } catch (err) {
+      console.error('Error enviando a trabajador:', err);
+      window.open(`https://wa.me/${phone}?text=${encodedCaption}`, '_blank');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function sendFlashcardWithoutPhone(gigId, cardId, filenameBase, rawCaption, encodedCaption, rowId, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const blob = await getOrRenderFlashcardBlob(cardId);
+      const file = new File([blob], `${filenameBase}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Ficha del Evento', text: rawCaption });
+        markWorkerRowSent(gigId, rowId, btn);
+      } else {
+        await copyBlobOrFallbackDownload(blob, filenameBase, gigId);
+        markWorkerRowSent(gigId, rowId, btn);
+        window.open(`https://api.whatsapp.com/send?text=${encodedCaption}`, '_blank');
+      }
+    } catch (err) {
+      if (err && err.name !== 'AbortError') {
+        window.open(`https://api.whatsapp.com/send?text=${encodedCaption}`, '_blank');
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function sendNextWorkerFlashcard(gigId, cardId, filenameBase, encodedCaption) {
+    const allReal = Array.from(document.querySelectorAll(`.wa-real-worker-${gigId}`));
+    const nextRow = allReal.find((el) => el.dataset.sent !== 'true') || allReal[0];
+    if (!nextRow) return;
+    const phone = nextRow.dataset.phone;
+    const btn = nextRow.querySelector('button');
+    await sendFlashcardToWorker(gigId, cardId, filenameBase, phone, encodedCaption, nextRow.id, btn);
   }
 </script>
