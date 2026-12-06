@@ -115,6 +115,36 @@ class WorkerBalanceService
     net >= 0 ? net.round(2) : 0.0
   end
 
+  # Distribuye en orden cronológico (FIFO) los créditos generales (pagos en nómina sin gig_id
+  # o excedentes pagados en otros shows) sobre los shows pasados pendientes de pago directo.
+  def credit_applied_by_gig
+    @credit_applied_by_gig ||= begin
+      credits = Hash.new(0.0)
+      available_credit = [net_adjustment_credits + raw_past_overpaid + raw_future_overpaid, 0.0].max
+
+      if available_credit.positive?
+        past_assignments.each do |sa|
+          break if available_credit <= 0
+
+          direct = paid_by_gig[sa.gig_id].to_f
+          unpaid = [sa.agreed_amount.to_f - direct, 0.0].max
+          next if unpaid <= 0
+
+          applied = [available_credit, unpaid].min.round(2)
+          credits[sa.gig_id] = (credits[sa.gig_id] + applied).round(2)
+          available_credit = (available_credit - applied).round(2)
+        end
+      end
+
+      credits
+    end
+  end
+
+  def credit_applied_for_gig(gig_id)
+    return 0.0 if gig_id.blank?
+    credit_applied_by_gig[gig_id].to_f
+  end
+
   def gig_debts
     return [] if past_balance <= 0
 
@@ -122,7 +152,7 @@ class WorkerBalanceService
       debts = []
 
       past_assignments.each do |sa|
-        paid_for_gig   = paid_by_gig[sa.gig_id].to_f
+        paid_for_gig   = (paid_by_gig[sa.gig_id].to_f + credit_applied_for_gig(sa.gig_id)).round(2)
         pending_raw    = (sa.agreed_amount.to_f - paid_for_gig).round(2)
         next if pending_raw <= 0
 

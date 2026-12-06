@@ -333,7 +333,7 @@
                     </strong>
                   <% else %>
                     <strong style="color: #059669; background: #ecfdf5; padding: 4px 10px; border-radius: 8px; border: 1px solid #a7f3d0;">
-                      ✅ Pagado completo
+                      ✅ Pagado completo<%= ' (vía Nómina • Pendiente: $0.00)' if sa.general_credit_applied > 0 && sa.direct_paid < agreed %>
                     </strong>
                   <% end %>
                 <% else %>

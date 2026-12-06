@@ -10,14 +10,27 @@ class StaffAssignment < ApplicationRecord
     gig.employee_payments.approved.where(user_id: user_id).sum(:amount).to_f
   end
 
-  # Crédito general aplicado (los créditos/anticipos generales no alteran shows individuales)
+  # Crédito general / pagos desde nómina aplicados en orden cronológico a shows pasados
   def general_credit_applied
-    0.0
+    return @general_credit_applied if defined?(@general_credit_applied)
+    return @general_credit_applied = 0.0 unless gig.present? && user.present?
+    return @general_credit_applied = 0.0 if gig.has_not_occurred?
+
+    comp = gig.company
+    w_payments = comp ? comp.employee_payments.approved.where(user_id: user_id).to_a : user.employee_payments.approved.to_a
+    w_assignments = comp ? user.staff_assignments.joins(:gig).where(gigs: { company_id: comp.id }).includes(:gig).to_a : user.staff_assignments.includes(:gig).to_a
+
+    service = WorkerBalanceService.new(
+      worker: user,
+      worker_payments: w_payments,
+      worker_assignments: w_assignments
+    )
+    @general_credit_applied = service.credit_applied_for_gig(gig_id)
   end
 
-  # Total pagado directo registrado para este show
+  # Total pagado (directo al show + cubierto vía pagos generales de nómina)
   def total_paid
-    direct_paid
+    (direct_paid + general_credit_applied).round(2)
   end
 
   # Saldo neto de este show (Acordado - Total pagado)
