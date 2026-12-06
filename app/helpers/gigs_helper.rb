@@ -36,9 +36,9 @@ module GigsHelper
     first_item = items.order(position: :asc, time: :asc).first
     return first_item.time if first_item.present? && first_item.time.present?
 
-    # 3. Si tiene hora de inicio, estimar 1 hora y media antes para llegada/soundcheck
+    # 3. Si tiene hora de inicio, estimar 1 hora antes para llegada/soundcheck
     if gig.start_time.present?
-      estimated = gig.start_time - 90.minutes
+      estimated = gig.start_time - 1.hour
       return estimated.strftime("%I:%M %p")
     end
 

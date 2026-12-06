@@ -130,51 +130,43 @@ module Gigs
 
       assignment = staff_assignments.find_by(user_id: staff_user&.id) if staff_user.present?
 
-      sheet_title = is_venue ? "🏛️ *PAUTA DE PERSONAL - #{comp_name.to_s.upcase}*" : "🎸 *PAUTA DE CONVOCATORIA (CALL SHEET) - #{comp_name.to_s.upcase}*"
+      sheet_title = is_venue ? "🏛️ *PAUTA - #{comp_name.to_s.upcase}*" : "🎸 *CONVOCATORIA - #{comp_name.to_s.upcase}*"
 
       lines = [
         sheet_title,
-        "─────────────────────────",
-        "📅 *Fecha:* #{dt}",
-        "👤 *Evento:* #{c_name}",
-        "📍 *Ubicación:* #{loc}",
-        "─────────────────────────"
+        "📅 *Fecha:* #{dt}  |  👤 *Evento:* #{c_name}",
+        "📍 *Lugar:* #{loc}"
       ]
 
       if start_time.present?
-        arr_time = (start_time - 90.minutes).strftime("%I:%M %p")
-        lines << "🚪 *Convocatoria / Montaje:* #{arr_time}"
-        lines << "🎤 *Inicio:* #{start_time.strftime('%I:%M %p')}"
-        lines << "🏁 *Finalización:* #{end_time ? end_time.strftime('%I:%M %p') : 'Por definir'}"
+        arr_time = (start_time - 1.hour).strftime("%I:%M %p")
+        show_range = end_time ? "#{start_time.strftime('%I:%M %p')} – #{end_time.strftime('%I:%M %p')}" : start_time.strftime('%I:%M %p')
+        lines << "🚪 *Llegada:* #{arr_time}  |  🎤 *Inicio:* #{show_range}"
       else
         lines << "🕐 *Horario:* Por coordinar en el grupo"
       end
 
       # Dress code si existe en notas
       if details.to_s.match?(/negro|black/i)
-        lines << "👔 *Código de Vestimenta:* Total Black (Todo Negro)"
+        lines << "👔 *Vestimenta:* Total Black (Todo Negro)"
       elsif details.to_s.match?(/formal|traje|etiqueta/i)
-        lines << "👔 *Código de Vestimenta:* Traje Formal"
+        lines << "👔 *Vestimenta:* Traje Formal"
       elsif details.to_s.match?(/casual|semiformal/i)
-        lines << "👔 *Código de Vestimenta:* Casual Elegante"
+        lines << "👔 *Vestimenta:* Casual Elegante"
       elsif details.to_s.match?(/blanco|white/i)
-        lines << "👔 *Código de Vestimenta:* Blanco / Claro"
+        lines << "👔 *Vestimenta:* Blanco / Claro"
       end
 
       if assignment.present? && assignment.agreed_amount.to_f > 0
-        lines << "💰 *Pago Acordado:* $#{sprintf('%.2f', assignment.agreed_amount.to_f)} #{currency || 'USD'}"
+        lines << "💰 *Pago:* $#{sprintf('%.2f', assignment.agreed_amount.to_f)} #{currency || 'USD'}"
       end
 
       if (company.nil? || company.module_enabled?(:songs_repertoire)) && has_music_notes?
-        lines << "─────────────────────────"
-        lines << "🎵 *Protocolo / Momentos Clave:*"
-        lines << music_notes.to_s.lines.first(3).map { |l| "  • #{l.strip}" }.join("\n")
+        lines << "🎵 *Notas:* #{music_notes.to_s.lines.first(2).map(&:strip).reject(&:blank?).join(' · ')}"
       end
 
       if stage_url.present?
-        lines << "─────────────────────────"
-        lines << "⚡ *Modo Escenario en Vivo (Cronograma & Detalles):*"
-        lines << stage_url.to_s
+        lines << "⚡ *Detalles en vivo:* #{stage_url}"
       end
 
       lines.join("\n")
