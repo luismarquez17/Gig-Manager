@@ -127,13 +127,14 @@ class Client < ApplicationRecord
     url
   end
 
-  # --- Métodos de Control de Deuda y Saldos ---
-  def total_debt
-    gigs.to_a.sum { |g| [g.remaining_amount.to_f, 0.0].max }
+  # --- Métodos de Control de Deuda y Saldos (solo eventos pasados) ---
+  def unpaid_gigs
+    today = Date.today
+    gigs.to_a.select { |g| g.date.present? && g.date < today && g.remaining_amount.to_f > 0 }
   end
 
-  def unpaid_gigs
-    gigs.to_a.select { |g| g.remaining_amount.to_f > 0 }
+  def total_debt
+    unpaid_gigs.sum { |g| [g.remaining_amount.to_f, 0.0].max }
   end
 
   def sorted_unpaid_gigs
