@@ -133,7 +133,11 @@ class ApplicationController < ActionController::Base
 
     unless module_enabled?(module_key)
       module_name = AppModule.name_for(module_key)
-      redirect_to root_path, alert: "El módulo de #{module_name} no está activo en el plan de tu empresa. Contacta a un administrador para habilitarlo."
+      if request.format.json?
+        render json: { reply: "✨ El módulo #{module_name} no está incluido en tu plan actual. Actívalo en Suscripción & Módulos.", error: "module_disabled" }, status: :forbidden
+      else
+        redirect_to root_path, alert: "El módulo de #{module_name} no está activo en el plan de tu empresa. Contacta a un administrador para habilitarlo."
+      end
     end
   end
 end

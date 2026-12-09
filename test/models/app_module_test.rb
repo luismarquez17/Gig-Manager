@@ -33,11 +33,15 @@ class AppModuleTest < ActiveSupport::TestCase
     assert_equal 14.00, AppModule.package_info("negocio")[:price]
   end
 
-  test "genera hash por defecto con todos los modulos habilitados" do
+  test "genera hash por defecto con los modulos base habilitados y ai_copilot solo en paquetes pro" do
     default_hash = AppModule.default_hash
     AppModule.keys.each do |k|
-      assert_equal true, default_hash[k]
+      expected = (k != "ai_copilot")
+      assert_equal expected, default_hash[k]
     end
+    assert_includes AppModule.modules_for_package("productora"), "ai_copilot"
+    assert_includes AppModule.modules_for_package("full"), "ai_copilot"
+    assert_not_includes AppModule.modules_for_package("banda"), "ai_copilot"
   end
 
   test "calcula precios base y modulos extra correctamente" do
@@ -119,11 +123,11 @@ class AppModuleTest < ActiveSupport::TestCase
     assert_equal 16.0, p6[:discount_amount]
     assert_equal "44% OFF", p6[:discount_label]
 
-    # 7 modulos ($22 - Ahorras $20 / Full Suite)
-    p7 = AppModule.calculate_pricing("personalizado", AppModule.keys)
-    assert_equal 22.0, p7[:total_price]
-    assert_equal 42.0, p7[:regular_price]
-    assert_equal 20.0, p7[:discount_amount]
-    assert_equal "48% OFF", p7[:discount_label]
+    # 8 modulos ($22 - Ahorras $26 / Full Suite)
+    p8 = AppModule.calculate_pricing("personalizado", AppModule.keys)
+    assert_equal 22.0, p8[:total_price]
+    assert_equal 48.0, p8[:regular_price]
+    assert_equal 26.0, p8[:discount_amount]
+    assert_equal "54% OFF", p8[:discount_label]
   end
 end

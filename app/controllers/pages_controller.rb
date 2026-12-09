@@ -48,7 +48,7 @@ class PagesController < ApplicationController
 
         @universal_fund_balance  = (@total_inflow - @total_expenses).round(2)
 
-        cycle_gigs = current_company.gigs.where("date >= ?", reset_date).includes(:gig_payments)
+        cycle_gigs = current_company.gigs.where("date >= ? AND date < ?", reset_date, Date.today).includes(:gig_payments)
         @total_client_receivables = cycle_gigs.sum { |g| [g.amount.to_f - g.gig_payments.select(&:approved?).sum(&:amount).to_f, 0.0].max }
       else
         @total_received          = GigPayment.joins(:gig).where(gigs: { company_id: current_company.id }).approved.sum(:amount).to_f
@@ -64,8 +64,8 @@ class PagesController < ApplicationController
 
         @universal_fund_balance  = (@total_inflow - @total_expenses).round(2)
 
-        all_gigs = current_company.gigs.includes(:gig_payments)
-        @total_client_receivables = all_gigs.sum { |g| [g.amount.to_f - g.gig_payments.select(&:approved?).sum(&:amount).to_f, 0.0].max }
+        past_gigs = current_company.gigs.where("date IS NOT NULL AND date < ?", Date.today).includes(:gig_payments)
+        @total_client_receivables = past_gigs.sum { |g| [g.amount.to_f - g.gig_payments.select(&:approved?).sum(&:amount).to_f, 0.0].max }
       end
 
       # Deudas y compromisos con trabajadores (Se preservan 100% intactas)

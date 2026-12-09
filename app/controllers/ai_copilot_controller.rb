@@ -3,6 +3,7 @@
 class AiCopilotController < ApplicationController
   before_action :authenticate_user!
   before_action :require_leader!
+  before_action -> { require_module!(:ai_copilot) }
 
   # POST /ai_copilot/message
   def message

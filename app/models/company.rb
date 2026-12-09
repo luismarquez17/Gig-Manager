@@ -89,6 +89,12 @@ class Company < ApplicationRecord
   def module_enabled?(module_key)
     return false if module_key.blank?
     key_str = module_key.to_s
+    stored = (has_attribute?(:enabled_modules) && enabled_modules.is_a?(Hash)) ? enabled_modules : {}
+
+    if key_str == 'ai_copilot' && !stored.key?('ai_copilot')
+      return effective_plan_tier.in?(%w[full productora]) || name.to_s.downcase.include?('gero')
+    end
+
     # Por defecto, si no está explícitamente en falso, está habilitado
     modules[key_str] != false && modules[key_str] != "false" && modules[key_str] != 0
   end

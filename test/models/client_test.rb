@@ -24,10 +24,11 @@ class ClientTest < ActiveSupport::TestCase
     assert_includes client.errors[:phone], "no puede contener letras"
   end
 
-  test "total_debt and unpaid_gigs calculation" do
+  test "total_debt and unpaid_gigs calculation excludes future events" do
     client = Client.create!(name: "Cliente Deudor", phone: "04141234567")
-    gig1 = client.gigs.create!(amount: 500.0, date: Date.today)
-    gig2 = client.gigs.create!(amount: 300.0, date: Date.today + 1.day)
+    gig1 = client.gigs.create!(amount: 500.0, date: Date.today - 5.days)
+    gig2 = client.gigs.create!(amount: 300.0, date: Date.today - 1.day)
+    _future_gig = client.gigs.create!(amount: 900.0, date: Date.today + 7.days)
     
     # Registrar pago parcial de 200 en gig1
     gig1.gig_payments.create!(amount: 200.0)
@@ -42,7 +43,7 @@ class ClientTest < ActiveSupport::TestCase
     client = Client.create!(name: "Gero Venue", phone: "04141234567")
     gig1 = client.gigs.create!(amount: 150.0, date: Date.today - 14.days, location: "Gero Show 1")
     gig2 = client.gigs.create!(amount: 200.0, date: Date.today - 7.days, location: "Gero Show 2")
-    gig3 = client.gigs.create!(amount: 150.0, date: Date.today, location: "Gero Show 3")
+    gig3 = client.gigs.create!(amount: 150.0, date: Date.today - 1.day, location: "Gero Show 3")
 
     assert_equal 500.0, client.total_debt
 
@@ -79,7 +80,7 @@ class ClientTest < ActiveSupport::TestCase
     client = Client.create!(name: "Gero Venue Real", phone: "04141234567")
     gig1 = client.gigs.create!(amount: 150.0, date: Date.today - 14.days, location: "Gero Show 1")
     gig2 = client.gigs.create!(amount: 200.0, date: Date.today - 7.days, location: "Gero Show 2")
-    gig3 = client.gigs.create!(amount: 150.0, date: Date.today, location: "Gero Show 3")
+    gig3 = client.gigs.create!(amount: 150.0, date: Date.today - 1.day, location: "Gero Show 3")
 
     assert_equal 500.0, client.total_debt
 

@@ -1,5 +1,5 @@
 <%# --- GIG IA COPILOT MOBILE-FIRST CHAT WIDGET (GOOGLE GEMINI) --- %>
-<% if user_signed_in? && (current_user.leader? || current_user.superadmin?) %>
+<% if user_signed_in? && (current_user.superadmin? || (current_user.leader? && module_enabled?(:ai_copilot))) %>
   <%
     is_gero = current_company.present? && (current_company.name.to_s.downcase.include?('gero') || current_company.slug.to_s.downcase.include?('gero'))
     theme_gradient = is_gero ? 'linear-gradient(135deg, #d4af37, #f59e0b)' : 'linear-gradient(135deg, #2563eb, #06b6d4)'

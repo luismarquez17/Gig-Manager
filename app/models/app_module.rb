@@ -96,6 +96,20 @@ class AppModule
         'Normativas Internas y Políticas de la Agrupación'
       ],
       default_enabled: true
+    },
+    ai_copilot: {
+      key: 'ai_copilot',
+      name: 'Copiloto Gig IA (Gemini)',
+      icon: '✨',
+      category: 'Inteligencia Artificial',
+      description: 'Asistente inteligente por voz y texto para agendar eventos, consultar disponibilidad, registrar gastos y auditar finanzas en segundos.',
+      features: [
+        'Agendamiento y Consultas por Voz o Texto (Gemini)',
+        'Diagnóstico Financiero y Alertas Proactivas',
+        'Registro Rápido de Gastos y Movimientos en Caja',
+        'Verificación Automática de Conflictos de Fechas'
+      ],
+      default_enabled: false
     }
   }.freeze
 
@@ -114,11 +128,11 @@ class AppModule
       key: 'productora',
       name: 'Paquete Productoras & Audio',
       icon: '🎬',
-      badge: 'Productoras',
+      badge: 'Productoras + IA',
       price: 18.00,
-      savings: '$2 USD/mes',
-      description: 'Optimizado para empresas de producción técnica, alquiler de audio, tarimas, luces e iluminación con inventario QR y cotizaciones.',
-      modules: ['gigs', 'inventory', 'clients_crm', 'payroll', 'shopping_list']
+      savings: '$5 USD/mes',
+      description: 'Optimizado para empresas de producción técnica, alquiler de audio, tarimas, luces e iluminación con inventario QR, cotizaciones y Copiloto Gig IA.',
+      modules: ['gigs', 'inventory', 'clients_crm', 'payroll', 'shopping_list', 'ai_copilot']
     },
     'salon' => {
       key: 'salon',
@@ -154,12 +168,12 @@ class AppModule
       key: 'full',
       name: 'Paquete Full Suite Total',
       icon: '👑',
-      badge: '⭐ Acceso Total',
+      badge: '⭐ Acceso Total + IA',
       price: 22.00,
-      savings: '$4 USD/mes',
+      savings: '$7 USD/mes',
       featured: true,
-      description: 'Acceso total e ilimitado a todas las herramientas actuales y futuras del ecosistema GigManager con soporte prioritario.',
-      modules: ['gigs', 'inventory', 'clients_crm', 'finances', 'payroll', 'shopping_list', 'songs_repertoire']
+      description: 'Acceso total e ilimitado a los 8 módulos incluyendo Copiloto Gig IA (Gemini), soporte prioritario y futuras actualizaciones.',
+      modules: ['gigs', 'inventory', 'clients_crm', 'finances', 'payroll', 'shopping_list', 'songs_repertoire', 'ai_copilot']
     }
   }.freeze
 
@@ -171,12 +185,13 @@ class AppModule
     4 => { price: 15.0, regular: 24.0, savings: 9.0, discount_label: "38% OFF" },
     5 => { price: 18.0, regular: 30.0, savings: 12.0, discount_label: "40% OFF" },
     6 => { price: 20.0, regular: 36.0, savings: 16.0, discount_label: "44% OFF" },
-    7 => { price: 22.0, regular: 42.0, savings: 20.0, discount_label: "48% OFF" }
+    7 => { price: 22.0, regular: 42.0, savings: 20.0, discount_label: "48% OFF" },
+    8 => { price: 22.0, regular: 48.0, savings: 26.0, discount_label: "54% OFF" }
   }.freeze
 
   def self.custom_tier_for(count)
-    c = count.to_i.clamp(0, 7)
-    CUSTOM_TIERS[c] || { price: 22.0, regular: 42.0, savings: 20.0, discount_label: "48% OFF" }
+    c = count.to_i.clamp(0, 8)
+    CUSTOM_TIERS[c] || { price: 22.0, regular: 48.0, savings: 26.0, discount_label: "54% OFF" }
   end
 
   def self.packages
@@ -278,7 +293,7 @@ class AppModule
         difference_amount: 0.0,
         subtotal: custom_price,
         total_price: custom_price,
-        suggests_full_suite: count == 7,
+        suggests_full_suite: count >= 7,
         full_suite_price: 22.00,
         savings_with_full_suite: savings,
         included_modules_details: enabled_array.map { |k| find(k) }.compact,

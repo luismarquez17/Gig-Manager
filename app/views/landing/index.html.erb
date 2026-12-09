@@ -234,7 +234,7 @@
           <div class="text-2xl mb-1">🎬</div>
           <div class="text-xs font-black text-white leading-tight mb-1">Productoras & Audio</div>
           <div class="text-[11px] font-bold text-cyan-400">$18 / mes</div>
-          <span class="inline-block mt-1 text-[10px] font-black px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-500/30">Ahorras $2</span>
+          <span class="inline-block mt-1 text-[10px] font-black px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-500/30">Incluye Gig IA ✨</span>
         </button>
 
         <!-- Paquete 3: Salones de Fiesta -->
@@ -266,7 +266,7 @@
           <div class="text-2xl mb-1">👑</div>
           <div class="text-xs font-black text-white leading-tight mb-1">Full Suite Total</div>
           <div class="text-[11px] font-bold text-cyan-400">$22 / mes</div>
-          <span class="inline-block mt-1 text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/30">Ahorras $4</span>
+          <span class="inline-block mt-1 text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/30">Todo + Gig IA ✨</span>
         </button>
 
       </div>
@@ -500,7 +500,8 @@
       4: { price: 15, regular: 24, savings: 9, discountLabel: "38% OFF" },
       5: { price: 18, regular: 30, savings: 12, discountLabel: "40% OFF" },
       6: { price: 20, regular: 36, savings: 16, discountLabel: "44% OFF" },
-      7: { price: 22, regular: 42, savings: 20, discountLabel: "48% OFF" }
+      7: { price: 22, regular: 42, savings: 20, discountLabel: "48% OFF" },
+      8: { price: 22, regular: 48, savings: 26, discountLabel: "54% OFF" }
     };
 
     // Catálogo de Paquetes con Descuento Pre-Establecido
@@ -518,12 +519,12 @@
       productora: {
         name: "Paquete Productoras de Eventos",
         icon: "🎬",
-        badge: "Logística & Audio",
-        description: "Diseñado para empresas de audio, iluminación, tarimas y backline: Inventario QR, kits de tarima, reparaciones en taller, agenda de eventos y compras de suministros.",
-        modules: ["gigs", "inventory", "shopping_list", "payroll", "clients_crm"],
+        badge: "Logística + Gig IA",
+        description: "Diseñado para empresas de audio, iluminación, tarimas y backline: Inventario QR, kits de tarima, taller, agenda, compras y Copiloto Gig IA (Gemini).",
+        modules: ["gigs", "inventory", "shopping_list", "payroll", "clients_crm", "ai_copilot"],
         discountPrice: 18,
-        regularPrice: 20,
-        savings: 2
+        regularPrice: 23,
+        savings: 5
       },
       salon: {
         name: "Paquete Salones de Fiesta & Venues",
@@ -558,12 +559,12 @@
       full: {
         name: "Suite Completa (Todo Incluido)",
         icon: "👑",
-        badge: "Acceso Total",
-        description: "La suite definitiva con los 7 módulos activados sin límites: Shows, inventario QR, kits, taller, cotizador web, caja general, nómina de personal y repertorio.",
-        modules: ["gigs", "inventory", "clients_crm", "finances", "payroll", "shopping_list", "songs_repertoire"],
+        badge: "Acceso Total + Gig IA",
+        description: "La suite definitiva con los 8 módulos activados sin límites: Shows, inventario QR, kits, taller, cotizador web, caja general, nómina, repertorio y Copiloto Gig IA.",
+        modules: ["gigs", "inventory", "clients_crm", "finances", "payroll", "shopping_list", "songs_repertoire", "ai_copilot"],
         discountPrice: 22,
-        regularPrice: 26,
-        savings: 4
+        regularPrice: 29,
+        savings: 7
       }
     };
 
