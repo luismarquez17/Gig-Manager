@@ -16,7 +16,7 @@ services:
       - key: WEB_CONCURRENCY
         value: "1"
       - key: RAILS_MAX_THREADS
-        value: "3"
+        value: "2"
       # Reduce la fragmentación de memoria en glibc (evita OOM en contenedores Ruby)
       - key: MALLOC_ARENA_MAX
         value: "2"
@@ -25,6 +25,12 @@ services:
         value: "1.1"
       - key: RUBY_GC_MALLOC_LIMIT
         value: "16777216"
+      - key: RUBY_GC_MALLOC_LIMIT_MAX
+        value: "33554432"
+      - key: RUBY_GC_OLDMALLOC_LIMIT
+        value: "16777216"
+      - key: RUBY_GC_OLDMALLOC_LIMIT_MAX
+        value: "33554432"
       # Acelera el arranque en frío (cold start) a solo ~10s al evitar re-ejecutar db:prepare en cada encendido
       - key: SKIP_DB_PREPARE_ON_BOOT
         value: "1"
