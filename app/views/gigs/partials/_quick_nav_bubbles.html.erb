@@ -1,0 +1,340 @@
+<%# --- BURBUJAS FLOTANTES DE NAVEGACIÓN RÁPIDA + PRESERVACIÓN DE SCROLL --- %>
+<style>
+  .gig-section-anchor {
+    scroll-margin-top: 84px;
+  }
+
+  #gig-quick-nav {
+    position: fixed;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 5px;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 999px;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.14);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  [data-theme="dark"] #gig-quick-nav,
+  [data-theme="stage"] #gig-quick-nav,
+  [data-theme="gerovip"] #gig-quick-nav {
+    background: rgba(15, 23, 42, 0.85);
+    border-color: rgba(148, 163, 184, 0.25);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  #gig-quick-nav.is-collapsed .gig-qn-list {
+    display: none;
+  }
+
+  .gig-qn-list {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .gig-qn-btn {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: #334155;
+    font-size: 1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    padding: 0;
+    line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  [data-theme="dark"] .gig-qn-btn,
+  [data-theme="stage"] .gig-qn-btn,
+  [data-theme="gerovip"] .gig-qn-btn {
+    color: #e2e8f0;
+  }
+
+  .gig-qn-btn:hover {
+    background: rgba(37, 99, 235, 0.12);
+    transform: scale(1.08);
+  }
+
+  .gig-qn-btn.is-active {
+    background: #2563eb;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+    transform: scale(1.08);
+  }
+
+  .gig-qn-toggle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(100, 116, 139, 0.12);
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.15s ease;
+  }
+
+  .gig-qn-toggle:hover {
+    background: rgba(100, 116, 139, 0.24);
+  }
+
+  /* Tooltip a la izquierda en escritorio */
+  .gig-qn-tooltip {
+    position: absolute;
+    right: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%) translateX(4px);
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 8px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+  }
+
+  .gig-qn-btn:hover .gig-qn-tooltip {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+
+  /* Compacto en móvil para que jamás estorbe */
+  @media (max-width: 768px) {
+    #gig-quick-nav {
+      right: 6px;
+      padding: 5px 3px;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.82);
+    }
+
+    .gig-qn-btn {
+      width: 30px;
+      height: 30px;
+      font-size: 0.88rem;
+    }
+
+    .gig-qn-toggle {
+      width: 24px;
+      height: 24px;
+      font-size: 0.68rem;
+    }
+
+    .gig-qn-tooltip {
+      display: none;
+    }
+  }
+
+  @media print {
+    #gig-quick-nav { display: none !important; }
+  }
+</style>
+
+<nav id="gig-quick-nav" aria-label="Atajos rápidos del evento">
+  <div class="gig-qn-list" id="gig-qn-list">
+    <button type="button" class="gig-qn-btn" data-target="gig-sec-top" title="Resumen arriba">
+      <span>⬆️</span>
+      <span class="gig-qn-tooltip">Resumen</span>
+    </button>
+
+    <% if current_user.leader? %>
+      <button type="button" class="gig-qn-btn" data-target="gig-sec-portal" title="Portal y Comprobantes">
+        <span>🔗</span>
+        <span class="gig-qn-tooltip">Portal &amp; Pagos</span>
+      </button>
+
+      <button type="button" class="gig-qn-btn" data-target="gig-sec-upsells" title="Adicionales / Extras">
+        <span>🚀</span>
+        <span class="gig-qn-tooltip">Adicionales</span>
+      </button>
+
+      <button type="button" class="gig-qn-btn" data-target="gig-sec-finances" title="Finanzas y Rentabilidad">
+        <span>📊</span>
+        <span class="gig-qn-tooltip">Finanzas</span>
+      </button>
+
+      <button type="button" class="gig-qn-btn" data-target="gig-sec-staff" title="<%= venue_mode? ? 'Personal y Staff' : 'Trabajadores / Músicos' %>">
+        <span>👷</span>
+        <span class="gig-qn-tooltip"><%= venue_mode? ? 'Personal' : 'Equipo' %></span>
+      </button>
+    <% end %>
+
+    <% if current_user.leader? || current_user.staff? %>
+      <button type="button" class="gig-qn-btn" data-target="gig-sec-repertoire" title="<%= venue_mode? ? 'Protocolo y Notas' : 'Repertorio y Protocolo' %>">
+        <span><%= venue_mode? ? '📋' : '🎵' %></span>
+        <span class="gig-qn-tooltip"><%= venue_mode? ? 'Protocolo' : 'Repertorio' %></span>
+      </button>
+    <% end %>
+
+    <button type="button" class="gig-qn-btn" data-target="gig-sec-timeline" title="Cronograma / Agenda">
+      <span>⏱️</span>
+      <span class="gig-qn-tooltip">Cronograma</span>
+    </button>
+
+    <% if module_enabled?(:inventory) && !current_user.musician? %>
+      <button type="button" class="gig-qn-btn" data-target="gig-sec-inventory" title="Checklist de Equipos">
+        <span>✅</span>
+        <span class="gig-qn-tooltip">Equipos</span>
+      </button>
+    <% end %>
+  </div>
+
+  <button type="button" id="gig-qn-toggle" class="gig-qn-toggle" title="Ocultar / Mostrar atajos">
+    ✕
+  </button>
+</nav>
+
+<script>
+  (function() {
+    var SCROLL_STORAGE_KEY = 'gig_manager_scroll_restore';
+    var COLLAPSE_KEY = 'gig_quick_nav_collapsed';
+
+    function saveScrollForCurrentGig() {
+      try {
+        var payload = {
+          path: window.location.pathname,
+          y: window.scrollY || window.pageYOffset || 0,
+          ts: Date.now()
+        };
+        sessionStorage.setItem(SCROLL_STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    function restoreScrollIfRecent() {
+      try {
+        var raw = sessionStorage.getItem(SCROLL_STORAGE_KEY);
+        if (!raw) return;
+        var data = JSON.parse(raw);
+        sessionStorage.removeItem(SCROLL_STORAGE_KEY);
+        // Solo restaurar si volvimos al mismo evento en menos de 15 segundos
+        if (data && data.path === window.location.pathname && (Date.now() - data.ts) < 15000 && data.y > 40) {
+          requestAnimationFrame(function() {
+            window.scrollTo({ top: data.y, behavior: 'instant' });
+          });
+        }
+      } catch (e) {}
+    }
+
+    function initGigQuickNav() {
+      var nav = document.getElementById('gig-quick-nav');
+      if (!nav) return;
+
+      // 1. Restaurar scroll si acabamos de asignar trabajador/equipo en este gig
+      restoreScrollIfRecent();
+
+      // 2. Guardar scroll antes de enviar formularios dentro del gig (evita volver arriba)
+      if (!document.body.dataset.gigScrollHooked) {
+        document.body.dataset.gigScrollHooked = 'true';
+        document.addEventListener('submit', function(e) {
+          if (/^\/gigs\/\d+/.test(window.location.pathname)) {
+            saveScrollForCurrentGig();
+          }
+        }, true);
+      }
+
+      // 3. Estado colapsado guardado
+      var toggleBtn = document.getElementById('gig-qn-toggle');
+      function applyCollapsed(collapsed) {
+        nav.classList.toggle('is-collapsed', collapsed);
+        if (toggleBtn) {
+          toggleBtn.textContent = collapsed ? '⚡' : '✕';
+          toggleBtn.title = collapsed ? 'Mostrar atajos rápidos' : 'Ocultar atajos';
+        }
+      }
+
+      try {
+        applyCollapsed(localStorage.getItem(COLLAPSE_KEY) === '1');
+      } catch (e) {}
+
+      if (toggleBtn && !toggleBtn.dataset.bound) {
+        toggleBtn.dataset.bound = 'true';
+        toggleBtn.addEventListener('click', function() {
+          var next = !nav.classList.contains('is-collapsed');
+          applyCollapsed(next);
+          try { localStorage.setItem(COLLAPSE_KEY, next ? '1' : '0'); } catch (e) {}
+        });
+      }
+
+      // 4. Mostrar solo burbujas cuyas secciones existan y tengan altura visible
+      var buttons = Array.prototype.slice.call(nav.querySelectorAll('.gig-qn-btn'));
+      var activeTargets = [];
+
+      buttons.forEach(function(btn) {
+        var targetId = btn.getAttribute('data-target');
+        var el = document.getElementById(targetId);
+        if (!el || el.offsetHeight === 0) {
+          btn.style.display = 'none';
+          return;
+        }
+        btn.style.display = 'inline-flex';
+        activeTargets.push({ btn: btn, el: el });
+
+        if (!btn.dataset.bound) {
+          btn.dataset.bound = 'true';
+          btn.addEventListener('click', function() {
+            if (targetId === 'gig-sec-top') {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+              el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          });
+        }
+      });
+
+      // 5. Resaltar burbuja activa al hacer scroll (scrollspy ligero)
+      function updateActiveBubble() {
+        if (!document.getElementById('gig-quick-nav')) return;
+        var scrollPos = (window.scrollY || window.pageYOffset || 0) + 140;
+        var current = activeTargets[0];
+        for (var i = 0; i < activeTargets.length; i++) {
+          var rectTop = activeTargets[i].el.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0);
+          if (rectTop <= scrollPos) {
+            current = activeTargets[i];
+          }
+        }
+        activeTargets.forEach(function(item) {
+          item.btn.classList.toggle('is-active', item === current);
+        });
+      }
+
+      if (window._gigQuickNavScrollHandler) {
+        window.removeEventListener('scroll', window._gigQuickNavScrollHandler);
+      }
+      window._gigQuickNavScrollHandler = updateActiveBubble;
+      window.addEventListener('scroll', updateActiveBubble, { passive: true });
+      updateActiveBubble();
+    }
+
+    document.addEventListener('turbo:load', initGigQuickNav);
+    document.addEventListener('DOMContentLoaded', initGigQuickNav);
+    if (document.readyState !== 'loading') {
+      initGigQuickNav();
+    }
+  })();
+</script>

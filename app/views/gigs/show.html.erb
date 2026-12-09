@@ -1,14 +1,17 @@
 <div style="max-width: 1200px; margin: 0 auto; font-family: 'Inter', 'Segoe UI', sans-serif;">
-  <%= render 'gigs/partials/header' %>
-  <%= render 'gigs/partials/main_card' %>
+  <div id="gig-sec-top" class="gig-section-anchor">
+    <%= render 'gigs/partials/header' %>
+    <%= render 'gigs/partials/main_card' %>
+  </div>
   <%= render 'gigs/leader_reinvestment_area', gig: @gig, primary_goal: @primary_goal, active_goals: @active_goals, recommendations: @goal_recommendations %>
-  <%= render 'gigs/partials/client_portal_and_vouchers' %>
-  <%= render 'gigs/partials/upsells_section' %>
-  <%= render 'gigs/partials/profit_summary' %>
-  <div data-tour="gig-staff-area"><%= render 'gigs/partials/staff_assignments' %></div>
-  <%= render 'gigs/partials/repertoire_section' %>
-  <div data-tour="gig-timeline-area"><%= render 'gigs/partials/timeline_section' %></div>
-  <div data-tour="gig-inventory-area"><%= render 'gigs/partials/inventory_checklist' %></div>
+  <div id="gig-sec-portal" class="gig-section-anchor"><%= render 'gigs/partials/client_portal_and_vouchers' %></div>
+  <div id="gig-sec-upsells" class="gig-section-anchor"><%= render 'gigs/partials/upsells_section' %></div>
+  <div id="gig-sec-finances" class="gig-section-anchor"><%= render 'gigs/partials/profit_summary' %></div>
+  <div id="gig-sec-staff" class="gig-section-anchor" data-tour="gig-staff-area"><%= render 'gigs/partials/staff_assignments' %></div>
+  <div id="gig-sec-repertoire" class="gig-section-anchor"><%= render 'gigs/partials/repertoire_section' %></div>
+  <div id="gig-sec-timeline" class="gig-section-anchor" data-tour="gig-timeline-area"><%= render 'gigs/partials/timeline_section' %></div>
+  <div id="gig-sec-inventory" class="gig-section-anchor" data-tour="gig-inventory-area"><%= render 'gigs/partials/inventory_checklist' %></div>
 </div>
 
+<%= render 'gigs/partials/quick_nav_bubbles' %>
 <%= render 'gigs/partials/modals' %>
