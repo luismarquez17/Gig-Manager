@@ -216,20 +216,22 @@
         </div>
       <% end %>
 
-      <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 18px; margin-bottom: 20px;">
-        <label style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer;">
-          <input type="checkbox" name="deposit_to_fund" id="deposit_to_fund" value="1" <%= 'checked' if @active_goals.blank? %> style="width: 20px; height: 20px; accent-color: #8b5cf6; margin-top: 2px;">
-          <div>
-            <div style="font-weight: 700; font-size: 1em; color: white;">
-              🏦 Registrar además en la Caja General / Fondo de la <%= current_company.venue_mode? ? 'Empresa' : 'Banda' %>
+      <% if cash_fund_enabled? %>
+        <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 18px; margin-bottom: 20px;">
+          <label style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer;">
+            <input type="checkbox" name="deposit_to_fund" id="deposit_to_fund" value="1" <%= 'checked' if @active_goals.blank? %> style="width: 20px; height: 20px; accent-color: #8b5cf6; margin-top: 2px;">
+            <div>
+              <div style="font-weight: 700; font-size: 1em; color: white;">
+                🏦 Registrar además en la Caja General / Fondo de la <%= current_company.venue_mode? ? 'Empresa' : 'Banda' %>
+              </div>
+              <p style="margin: 4px 0 0 0; font-size: 0.85em; color: #94a3b8; line-height: 1.4;">
+                Si está activado, creará un asiento de ingreso en tu libro de caja por la diferencia positiva entre lo que cobraste y lo que repartiste.
+              </p>
             </div>
-            <p style="margin: 4px 0 0 0; font-size: 0.85em; color: #94a3b8; line-height: 1.4;">
-              Si está activado, creará un asiento de ingreso en tu libro de caja por la diferencia positiva entre lo que cobraste y lo que repartiste.
-            </p>
-          </div>
-        </label>
-        <input type="hidden" name="fund_amount" id="fund_amount" value="0">
-      </div>
+          </label>
+          <input type="hidden" name="fund_amount" id="fund_amount" value="0">
+        </div>
+      <% end %>
 
       <%# Botón Final %>
       <div style="display: flex; justify-content: flex-end; gap: 14px; align-items: center; flex-wrap: wrap;">

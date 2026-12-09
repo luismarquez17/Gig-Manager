@@ -90,13 +90,14 @@ Rails.application.routes.draw do
   post '/stripe_webhooks', to: 'stripe_webhooks#create'
 
 
-  # Gestión de Caja General / Fondo de la Banda
+  # Gestión de Caja General / Fondo de la Banda (Opcional por empresa)
   resources :cash_adjustments do
     member do
       post :void
     end
   end
   get '/caja', to: 'cash_adjustments#index', as: 'cash_register'
+  post '/caja/toggle', to: 'cash_adjustments#toggle_cash_fund', as: 'toggle_cash_fund'
 
   resources :clients do
     collection do

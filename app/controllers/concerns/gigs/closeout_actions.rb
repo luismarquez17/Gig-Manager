@@ -95,8 +95,8 @@ module Gigs
           end
         end
 
-        # 4. Asignar excedente al Fondo de la Empresa / Caja si se especificó
-        if fund_allocation_amount > 0 && (params[:deposit_to_fund] == '1' || params[:deposit_to_fund] == true)
+        # 4. Asignar excedente al Fondo de la Empresa / Caja si está activo y se especificó
+        if cash_fund_enabled? && fund_allocation_amount > 0 && (params[:deposit_to_fund] == '1' || params[:deposit_to_fund] == true)
           current_company.cash_adjustments.create!(
             user: current_user,
             amount: fund_allocation_amount,

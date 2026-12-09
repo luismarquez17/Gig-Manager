@@ -209,7 +209,11 @@
       <div data-tour="dashboard-cashflow" style="margin-bottom: 40px;">
         <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 10px; margin-bottom: 18px;">
           <h3 style="color: var(--text-heading); font-size: 1.1em; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 10px;">
-            <span style="color: var(--color-primary, #2563eb);">🏦</span> Flujo de Caja Real (<%= company_term(:band_fund, 'Fondo de la Banda') %>)
+            <% if cash_fund_enabled? %>
+              <span style="color: var(--color-primary, #2563eb);">🏦</span> Flujo de Caja Real (<%= company_term(:band_fund, 'Fondo de la Banda') %>)
+            <% else %>
+              <span style="color: var(--color-primary, #2563eb);">📊</span> Resumen Financiero de <%= venue_mode? ? 'Eventos' : 'Shows' %>
+            <% end %>
             <% if current_company.financial_reset_active? %>
               <span style="font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: <%= @financial_scope == 'current_cycle' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(100, 116, 139, 0.15)' %>; color: <%= @financial_scope == 'current_cycle' ? '#10b981' : 'var(--text-muted, #64748b)' %>;">
                 <%= @financial_scope == 'current_cycle' ? 'Ciclo Actual' : 'Historial' %>
@@ -223,7 +227,11 @@
                 <%= link_to 'Historial', root_path(scope: 'all_time'), style: "padding: 3px 8px; text-decoration: none; #{ @financial_scope == 'all_time' ? 'background: #2563eb; color: white;' : 'background: var(--bg-card-subtle, #f8fafc); color: var(--text-muted, #64748b);' }" %>
               </div>
             <% end %>
-            <%= link_to 'Administrar Caja General ➔', cash_adjustments_path, style: 'font-size: 0.85em; color: var(--color-primary, #2563eb); font-weight: 700; text-decoration: none;' %>
+            <% if cash_fund_enabled? %>
+              <%= link_to 'Administrar Caja General ➔', cash_adjustments_path, style: 'font-size: 0.85em; color: var(--color-primary, #2563eb); font-weight: 700; text-decoration: none;' %>
+            <% else %>
+              <%= link_to 'Ver Métricas Financieras ➔', financials_dashboard_path, style: 'font-size: 0.85em; color: var(--color-primary, #2563eb); font-weight: 700; text-decoration: none;' %>
+            <% end %>
           </div>
         </div>
 
@@ -232,7 +240,13 @@
           <div style="background: var(--bg-card, white); padding: 20px; border-radius: var(--radius-card, 20px); border: 1px solid var(--border-color, #e2e8f0); box-shadow: var(--shadow-card);">
             <div style="color: var(--text-muted, #64748b); font-size: 0.75em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">💰 Total Ingresos (Entradas)</div>
             <h2 style="font-size: 1.85em; margin: 0; color: #10b981; font-weight: 900;"><%= number_to_currency(@total_inflow, unit: 'USD') %></h2>
-            <div style="color: #059669; font-size: 0.82em; margin-top: 6px; font-weight: 600;"><%= venue_mode? ? 'Eventos' : 'Shows' %> + Aportes/Saldo Inicial</div>
+            <div style="color: #059669; font-size: 0.82em; margin-top: 6px; font-weight: 600;">
+              <% if cash_fund_enabled? %>
+                <%= venue_mode? ? 'Eventos' : 'Shows' %> + Aportes/Saldo Inicial
+              <% else %>
+                Pagos confirmados de <%= venue_mode? ? 'eventos' : 'shows' %>
+              <% end %>
+            </div>
           </div>
 
           <%# 2. Nómina Pagada %>
@@ -248,17 +262,25 @@
           <div style="background: var(--bg-card, white); padding: 20px; border-radius: var(--radius-card, 20px); border: 1px solid var(--border-color, #e2e8f0); box-shadow: var(--shadow-card);">
             <div style="color: var(--text-muted, #64748b); font-size: 0.75em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">⚙️ Gastos y compras</div>
             <h2 style="font-size: 1.85em; margin: 0; color: #8b5cf6; font-weight: 900;"><%= number_to_currency(@total_maintenance_spent + @total_investments_spent + @total_cash_withdrawals, unit: 'USD') %></h2>
-            <div style="color: #a855f7; font-size: 0.82em; margin-top: 6px; font-weight: 600;">Taller + Equipos + Retiros</div>
+            <div style="color: #a855f7; font-size: 0.82em; margin-top: 6px; font-weight: 600;"><%= cash_fund_enabled? ? 'Taller + Equipos + Retiros' : 'Taller + Equipos' %></div>
           </div>
 
-          <%# 4. Fondo General / Caja Disponible Real %>
-          <div style="background: var(--bg-card, white); padding: 20px; border-radius: var(--radius-card, 20px); border: 1px solid var(--border-color, #e2e8f0); box-shadow: var(--shadow-card);">
-            <div style="color: <%= @universal_fund_balance >= 0 ? '#10b981' : '#ef4444' %>; font-size: 0.75em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">🏦 Saldo en Caja (<%= company_term(:band_fund, 'Fondo') %>)</div>
-            <h2 style="font-size: 1.85em; margin: 0; color: <%= @universal_fund_balance >= 0 ? '#10b981' : '#ef4444' %>; font-weight: 900;"><%= number_to_currency(@universal_fund_balance, unit: 'USD') %></h2>
-            <div style="color: <%= @universal_fund_balance >= 0 ? '#10b981' : '#ef4444' %>; font-size: 0.82em; margin-top: 6px; font-weight: 600;">
-              <%= link_to 'Ver libro de caja →', cash_adjustments_path, style: "color: inherit; text-decoration: underline; font-weight: 700;" %>
+          <%# 4. Fondo General / Caja Disponible Real (solo si Caja General está activa) %>
+          <% if cash_fund_enabled? %>
+            <div style="background: var(--bg-card, white); padding: 20px; border-radius: var(--radius-card, 20px); border: 1px solid var(--border-color, #e2e8f0); box-shadow: var(--shadow-card);">
+              <div style="color: <%= @universal_fund_balance >= 0 ? '#10b981' : '#ef4444' %>; font-size: 0.75em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">🏦 Saldo en Caja (<%= company_term(:band_fund, 'Fondo') %>)</div>
+              <h2 style="font-size: 1.85em; margin: 0; color: <%= @universal_fund_balance >= 0 ? '#10b981' : '#ef4444' %>; font-weight: 900;"><%= number_to_currency(@universal_fund_balance, unit: 'USD') %></h2>
+              <div style="color: <%= @universal_fund_balance >= 0 ? '#10b981' : '#ef4444' %>; font-size: 0.82em; margin-top: 6px; font-weight: 600;">
+                <%= link_to 'Ver libro de caja →', cash_adjustments_path, style: "color: inherit; text-decoration: underline; font-weight: 700;" %>
+              </div>
             </div>
-          </div>
+          <% else %>
+            <div style="background: var(--bg-card, white); padding: 20px; border-radius: var(--radius-card, 20px); border: 1px solid var(--border-color, #e2e8f0); box-shadow: var(--shadow-card);">
+              <div style="color: <%= @universal_fund_balance >= 0 ? '#10b981' : '#ef4444' %>; font-size: 0.75em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">📈 Balance Neto (<%= venue_mode? ? 'Eventos' : 'Shows' %>)</div>
+              <h2 style="font-size: 1.85em; margin: 0; color: <%= @universal_fund_balance >= 0 ? '#10b981' : '#ef4444' %>; font-weight: 900;"><%= number_to_currency(@universal_fund_balance, unit: 'USD') %></h2>
+              <div style="color: var(--text-muted, #64748b); font-size: 0.82em; margin-top: 6px; font-weight: 600;">Cobrado − Nómina − Gastos</div>
+            </div>
+          <% end %>
         </div>
 
         <%# Resumen secundario de cuentas pendientes %>
@@ -337,7 +359,7 @@
           <% end %>
         <% end %>
 
-        <% if module_enabled?(:finances) %>
+        <% if module_enabled?(:finances) && cash_fund_enabled? %>
           <%= link_to new_cash_adjustment_path, style: "text-decoration: none;" do %>
             <div style="background: var(--bg-card, white); padding: 20px; border-radius: 18px; border: 1px solid var(--border-color, #e2e8f0); display: flex; align-items: center; gap: 15px; transition: all 0.2s ease;"
                  onmouseover="this.style.transform='translateY(-3px)'; this.style.borderColor='var(--color-primary, #059669)';"

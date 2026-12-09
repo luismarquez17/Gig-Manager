@@ -168,6 +168,16 @@
             💡 Adapta automáticamente el vocabulario, pestañas y opciones (ej. elimina términos musicales en Salones de Fiesta & Academia).
           </small>
         </div>
+
+        <div style="grid-column: 1 / -1; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 14px 16px;">
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; color: #0f172a; font-size: 0.92rem;">
+            <%= f.check_box :cash_fund_enabled, style: "width: 18px; height: 18px; accent-color: #2563eb;" %>
+            <span>🏦 Habilitar Caja General / Fondo Base (Opcional)</span>
+          </label>
+          <small style="color: #64748b; font-size: 0.78rem; display: block; margin-top: 4px; margin-left: 28px;">
+            Si está desmarcado, la empresa opera en modo ligero (solo cobros de eventos, nómina y deudas) sin libro de caja ni saldo en caja.
+          </small>
+        </div>
       </div>
 
       <%# ── SECCIÓN 2: SELECCIÓN DE PLAN PREESTABLECIDO ── %>

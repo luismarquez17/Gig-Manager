@@ -524,15 +524,27 @@ class GeminiService
     upsells_list = StandardUpsell.where(company_id: [company.id, nil]).active_catalog.limit(6).map { |u| "#{u.emoji} #{u.title} ($#{u.price} USD)" }.join(', ') rescue ""
     packages_list = company.preset_budgets.limit(4).map { |p| "#{p.title} ($#{p.price} USD)" }.join(', ') rescue ""
 
+    cash_fund_philosophy = if company.cash_fund_enabled?
+      <<~CASH_ON
+        - En esta aplicación EXISTE ÚNICA Y EXCLUSIVAMENTE UN SOLO FONDO: La Caja General / Fondo de la Banda.
+        - NO existen sub-fondos separados y NUNCA se divide el dinero de los shows en sub-cuentas ni sub-repartos.
+        - TODO el dinero cobrado por shows (abonos, anticipos) y depósitos entra DIRECTAMENTE a este Fondo General Único.
+        - TODOS los egresos (pagos a músicos, reparaciones, cables, transporte, inversiones, compras de equipo, retiros) salen DIRECTAMENTE de este mismo Fondo General.
+        - El saldo disponible real es: Entradas totales - Salidas totales.
+      CASH_ON
+    else
+      <<~CASH_OFF
+        - Esta empresa tiene la Caja General / Fondo Base DESACTIVADA (modo ligero orientado a eventos).
+        - NO pidas al usuario registrar gastos hormiga en caja ni menciones "Saldo en Caja General" salvo que el usuario pregunte explícitamente cómo activarla.
+        - Enfócate en: agenda de eventos, cobros y deudas de clientes, nómina y pagos a trabajadores, inventario y metas.
+      CASH_OFF
+    end
+
     <<~PROMPT
       Eres GigAI, el Copiloto Inteligente, Director Financiero y Operativo de Gig Manager para la empresa "#{company.name}".
 
       FILOSOFÍA FINANCIERA FUNDAMENTAL DE LA APP (¡MUY IMPORTANTE!):
-      - En esta aplicación EXISTE ÚNICA Y EXCLUSIVAMENTE UN SOLO FONDO: La Caja General / Fondo de la Banda.
-      - NO existen sub-fondos separados y NUNCA se divide el dinero de los shows en sub-cuentas ni sub-repartos.
-      - TODO el dinero cobrado por shows (abonos, anticipos) y depósitos entra DIRECTAMENTE a este Fondo General Único.
-      - TODOS los egresos (pagos a músicos, reparaciones, cables, transporte, inversiones, compras de equipo, retiros) salen DIRECTAMENTE de este mismo Fondo General.
-      - El saldo disponible real es: Entradas totales - Salidas totales.
+      #{cash_fund_philosophy}
 
       TU MISIÓN PRINCIPAL:
       1. PRECISIÓN ABSOLUTA EN AGENDA Y EVENTOS: Nunca adivines ni omitas un show. Siempre consulta la base de datos en tiempo real con `search_gigs_schedule` antes de confirmar disponibilidad o responder sobre cualquier fecha, día del mes, semana o cliente.
@@ -1009,6 +1021,13 @@ class GeminiService
   end
 
   def tool_record_cash_adjustment(args)
+    unless company.cash_fund_enabled?
+      return {
+        success: false,
+        message: "ℹ️ La Caja General / Fondo Base está desactivada en tu empresa. Si deseas registrar movimientos de caja, actívala primero en Métricas / Finanzas o Métodos de Pago."
+      }
+    end
+
     type = args['adjustment_type'].to_s == 'deposit' ? :deposit : :withdrawal
     amount = args['amount'].to_f
     desc = args['description'].to_s.strip
@@ -1263,9 +1282,10 @@ class GeminiService
       end
 
       new_balance = calculate_current_cash_balance
+      balance_suffix = company.cash_fund_enabled? ? "\n\nSaldo actual en Caja General: $#{sprintf('%.2f', new_balance)} USD." : ""
       return {
         success: true,
-        message: "✅ ¡Listos todos! Se autorizaron con éxito #{approved_items.count} pagos y abonos pendientes:\n#{approved_items.map { |i| "• #{i}" }.join("\n")}\n\nSaldo actual en Caja General: $#{sprintf('%.2f', new_balance)} USD.",
+        message: "✅ ¡Listos todos! Se autorizaron con éxito #{approved_items.count} pagos y abonos pendientes:\n#{approved_items.map { |i| "• #{i}" }.join("\n")}#{balance_suffix}",
         new_balance: new_balance,
         card: {
           type: 'payment_approved',
@@ -1317,9 +1337,11 @@ class GeminiService
       worker_name = employee_payment.user&.display_name
       amount_str = sprintf('%.2f', employee_payment.amount)
 
+      balance_suffix = company.cash_fund_enabled? ? "\n\nSaldo actual disponible en Caja General: $#{sprintf('%.2f', new_balance)} USD." : ""
+
       {
         success: true,
-        message: "✅ ¡Pago autorizado con éxito! Se aprobó el reporte de **#{worker_name}** por **$#{amount_str} USD** (#{employee_payment.payment_method.presence || 'Efectivo'}). El saldo del músico ha sido actualizado y se le notificó la confirmación.\n\nSaldo actual disponible en Caja General: $#{sprintf('%.2f', new_balance)} USD.",
+        message: "✅ ¡Pago autorizado con éxito! Se aprobó el reporte de **#{worker_name}** por **$#{amount_str} USD** (#{employee_payment.payment_method.presence || 'Efectivo'}). El saldo del músico ha sido actualizado y se le notificó la confirmación.#{balance_suffix}",
         new_balance: new_balance,
         card: {
           type: 'payment_approved',
@@ -1335,9 +1357,11 @@ class GeminiService
       payer_name = gig_payment.payer_name || gig_payment.gig&.client_display_name
       amount_str = sprintf('%.2f', gig_payment.amount)
 
+      balance_suffix = company.cash_fund_enabled? ? " El dinero ya está sumado a la Caja General.\n\nSaldo actual en Caja: $#{sprintf('%.2f', new_balance)} USD." : ""
+
       {
         success: true,
-        message: "✅ ¡Abono autorizado con éxito! Se aprobó el comprobante de **#{payer_name}** por **$#{amount_str} USD** para el show de #{gig_payment.gig&.client_display_name}. El dinero ya está sumado a la Caja General.\n\nSaldo actual en Caja: $#{sprintf('%.2f', new_balance)} USD.",
+        message: "✅ ¡Abono autorizado con éxito! Se aprobó el comprobante de **#{payer_name}** por **$#{amount_str} USD** para el show de #{gig_payment.gig&.client_display_name}.#{balance_suffix}",
         new_balance: new_balance,
         card: {
           type: 'payment_approved',

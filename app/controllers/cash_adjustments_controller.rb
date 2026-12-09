@@ -1,6 +1,7 @@
 class CashAdjustmentsController < ApplicationController
   before_action :require_leader!
   before_action -> { require_module!(:finances) }
+  before_action :require_cash_fund_enabled!, except: [:toggle_cash_fund]
   before_action :set_cash_adjustment, only: [:edit, :update, :destroy, :void]
 
   def index
@@ -193,7 +194,27 @@ class CashAdjustmentsController < ApplicationController
     redirect_to cash_adjustments_path, alert: "Error al anular movimiento: #{e.message}"
   end
 
+  def toggle_cash_fund
+    new_state = params.key?(:enabled) ? ActiveModel::Type::Boolean.new.cast(params[:enabled]) : !current_company.cash_fund_enabled?
+    current_company.update!(cash_fund_enabled: new_state)
+
+    if new_state
+      redirect_back fallback_location: financials_dashboard_path,
+                    notice: "🏦 Caja General / Fondo Base ACTIVADA. Ya puedes registrar movimientos de caja y ver tu saldo en el panel."
+    else
+      target = request.referer.to_s.include?('/cash_adjustments') || request.referer.to_s.include?('/caja') ? financials_dashboard_path : (request.referer || financials_dashboard_path)
+      redirect_to target,
+                  notice: "✅ Caja General / Fondo Base DESACTIVADA. Tu panel ahora muestra solo cobros, nómina y métricas limpias de eventos. Tus datos históricos siguen seguros si decides reactivarla luego."
+    end
+  end
+
   private
+
+  def require_cash_fund_enabled!
+    return if cash_fund_enabled?
+    redirect_to financials_dashboard_path,
+                notice: "ℹ️ La Caja General (Fondo Base) está desactivada para tu empresa. Puedes activarla cuando quieras desde Métricas / Finanzas o Métodos de Pago."
+  end
 
   def set_cash_adjustment
     @cash_adjustment = current_company.cash_adjustments.find(params[:id])

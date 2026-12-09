@@ -14,7 +14,7 @@ module Pages
 
         # 1. Cobros en USD (Moneda única del sistema)
         @total_received_usd  = company_gig_payments.sum(:amount).to_f
-        @total_cash_deposits = current_company.cash_adjustments.where("date >= ?", reset_date).inflows.sum(:amount).to_f
+        @total_cash_deposits = cash_fund_enabled? ? current_company.cash_adjustments.where("date >= ?", reset_date).inflows.sum(:amount).to_f : 0.0
         @total_inflow_usd    = (@total_received_usd + @total_cash_deposits).round(2)
         @budgeted_usd        = company_gigs.sum(:amount).to_f
         @upcoming_usd        = current_company.gigs.where("date >= ?", Date.current).sum(:amount).to_f
@@ -35,7 +35,7 @@ module Pages
         @investments_count  = company_investments.count
 
         # 5. Retiros directos de caja
-        @total_cash_withdrawals = current_company.cash_adjustments.where("date >= ?", reset_date).outflows.sum(:amount).to_f
+        @total_cash_withdrawals = cash_fund_enabled? ? current_company.cash_adjustments.where("date >= ?", reset_date).outflows.sum(:amount).to_f : 0.0
 
         # 6. Ganancia Neta Real y Rentabilidad (Flujo Real de Caja)
         @total_expenses_usd = (@total_payroll_from_fund + @total_maintenance_cost + @total_invested_usd + @total_cash_withdrawals).round(2)
@@ -48,7 +48,7 @@ module Pages
 
         # 1. Cobros en USD (Moneda única del sistema)
         @total_received_usd  = company_gig_payments.sum(:amount).to_f
-        @total_cash_deposits = current_company.cash_adjustments.inflows.sum(:amount).to_f
+        @total_cash_deposits = cash_fund_enabled? ? current_company.cash_adjustments.inflows.sum(:amount).to_f : 0.0
         @total_inflow_usd    = (@total_received_usd + @total_cash_deposits).round(2)
         @budgeted_usd        = company_gigs.sum(:amount).to_f
         @upcoming_usd        = company_gigs.where("date >= ?", Date.current).sum(:amount).to_f
@@ -68,7 +68,7 @@ module Pages
         @investments_count  = company_investments.count
 
         # 5. Retiros directos de caja
-        @total_cash_withdrawals = current_company.cash_adjustments.outflows.sum(:amount).to_f
+        @total_cash_withdrawals = cash_fund_enabled? ? current_company.cash_adjustments.outflows.sum(:amount).to_f : 0.0
 
         # 6. Ganancia Neta Real y Rentabilidad (Flujo Real de Caja)
         @total_expenses_usd = (@total_payroll_from_fund + @total_maintenance_cost + @total_invested_usd + @total_cash_withdrawals).round(2)
@@ -102,10 +102,11 @@ module Pages
         months_hash[key][:received] += p.amount.to_f
       end
 
-      # Aportes y retiros de caja por mes
-      ca_scope = current_company.cash_adjustments.where.not(date: nil)
-      ca_scope = ca_scope.where("date >= ?", min_date) if min_date
-      ca_scope.find_each do |adj|
+      # Aportes y retiros de caja por mes (solo si la Caja General está activa)
+      if cash_fund_enabled?
+        ca_scope = current_company.cash_adjustments.where.not(date: nil)
+        ca_scope = ca_scope.where("date >= ?", min_date) if min_date
+        ca_scope.find_each do |adj|
         month_date = adj.date.beginning_of_month
         key = month_date.strftime("%Y-%m")
         months_hash[key] ||= {
@@ -125,6 +126,7 @@ module Pages
           months_hash[key][:adjustments_in] += adj.amount.to_f
         else
           months_hash[key][:adjustments_out] += adj.amount.to_f
+        end
         end
       end
 

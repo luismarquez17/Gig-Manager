@@ -6,7 +6,7 @@ class ApplicationController < ActionController::Base
   before_action :check_company_subscription!
   before_action :ensure_company_onboarding!
 
-  helper_method :current_company, :superadmin?, :module_enabled?
+  helper_method :current_company, :superadmin?, :module_enabled?, :cash_fund_enabled?
 
   def current_company
     Current.company ||= find_or_create_default_company
@@ -19,6 +19,11 @@ class ApplicationController < ActionController::Base
   def module_enabled?(module_key)
     return true if current_user&.superadmin?
     current_company.present? ? current_company.module_enabled?(module_key) : true
+  end
+
+  def cash_fund_enabled?
+    return false unless current_company.present?
+    current_company.respond_to?(:cash_fund_enabled) && current_company.cash_fund_enabled == true
   end
 
   protected

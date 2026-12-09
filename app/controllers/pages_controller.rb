@@ -35,7 +35,7 @@ class PagesController < ApplicationController
 
       if @financial_scope == 'current_cycle' && reset_date.present?
         @total_received          = GigPayment.joins(:gig).where(gigs: { company_id: current_company.id }).where("gigs.date >= ? OR gig_payments.date_paid >= ?", reset_date, reset_date).approved.sum(:amount).to_f
-        @total_cash_deposits     = current_company.cash_adjustments.where("date >= ?", reset_date).inflows.sum(:amount).to_f
+        @total_cash_deposits     = cash_fund_enabled? ? current_company.cash_adjustments.where("date >= ?", reset_date).inflows.sum(:amount).to_f : 0.0
         @total_inflow            = (@total_received + @total_cash_deposits).round(2)
 
         payroll_scope            = current_company.employee_payments.approved.where.not(funding_source: 'external_capital').where.not(payment_method: 'Ajuste contable').joins(:gig).where("gigs.date >= ?", reset_date)
@@ -43,28 +43,28 @@ class PagesController < ApplicationController
         @total_payroll_from_fund = @total_payroll_paid
         @total_maintenance_spent = MaintenanceRecord.joins(:item).where(items: { company_id: current_company.id }).where("maintenance_records.completed_at >= ? OR maintenance_records.created_at >= ?", reset_date, reset_date.beginning_of_day).sum(:cost).to_f
         @total_investments_spent = current_company.investments.where("investments.date >= ? OR investments.created_at >= ?", reset_date, reset_date.beginning_of_day).sum(:amount).to_f
-        @total_cash_withdrawals  = current_company.cash_adjustments.where("date >= ?", reset_date).outflows.sum(:amount).to_f
+        @total_cash_withdrawals  = cash_fund_enabled? ? current_company.cash_adjustments.where("date >= ?", reset_date).outflows.sum(:amount).to_f : 0.0
         @total_expenses          = (@total_payroll_from_fund + @total_maintenance_spent + @total_investments_spent + @total_cash_withdrawals).round(2)
 
         @universal_fund_balance  = (@total_inflow - @total_expenses).round(2)
 
-        cycle_gigs = current_company.gigs.where("date >= ? AND date < ?", reset_date, Date.today).includes(:gig_payments)
+        cycle_gigs = current_company.gigs.where("date >= ? AND date < ?", reset_date, Date.current).includes(:gig_payments)
         @total_client_receivables = cycle_gigs.sum { |g| [g.amount.to_f - g.gig_payments.select(&:approved?).sum(&:amount).to_f, 0.0].max }
       else
         @total_received          = GigPayment.joins(:gig).where(gigs: { company_id: current_company.id }).approved.sum(:amount).to_f
-        @total_cash_deposits     = current_company.cash_adjustments.inflows.sum(:amount).to_f
+        @total_cash_deposits     = cash_fund_enabled? ? current_company.cash_adjustments.inflows.sum(:amount).to_f : 0.0
         @total_inflow            = (@total_received + @total_cash_deposits).round(2)
 
         @total_payroll_paid      = current_company.employee_payments.approved.where.not(payment_method: 'Ajuste contable').sum(:amount).to_f
         @total_payroll_from_fund = current_company.employee_payments.approved.where.not(funding_source: 'external_capital').where.not(payment_method: 'Ajuste contable').sum(:amount).to_f
         @total_maintenance_spent = MaintenanceRecord.joins(:item).where(items: { company_id: current_company.id }).sum(:cost).to_f
         @total_investments_spent = current_company.investments.sum(:amount).to_f
-        @total_cash_withdrawals  = current_company.cash_adjustments.outflows.sum(:amount).to_f
+        @total_cash_withdrawals  = cash_fund_enabled? ? current_company.cash_adjustments.outflows.sum(:amount).to_f : 0.0
         @total_expenses          = (@total_payroll_from_fund + @total_maintenance_spent + @total_investments_spent + @total_cash_withdrawals).round(2)
 
         @universal_fund_balance  = (@total_inflow - @total_expenses).round(2)
 
-        past_gigs = current_company.gigs.where("date IS NOT NULL AND date < ?", Date.today).includes(:gig_payments)
+        past_gigs = current_company.gigs.where("date IS NOT NULL AND date < ?", Date.current).includes(:gig_payments)
         @total_client_receivables = past_gigs.sum { |g| [g.amount.to_f - g.gig_payments.select(&:approved?).sum(&:amount).to_f, 0.0].max }
       end
 

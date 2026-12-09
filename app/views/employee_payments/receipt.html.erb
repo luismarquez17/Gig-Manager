@@ -391,9 +391,11 @@
     <div class="total-highlight">
       <div>
         <div class="total-label">Total Entregado</div>
-        <div style="font-size: 12px; color: #cbd5e1; margin-top: 2px;">
-          Fuente: <%= @payment.funding_source_label %>
-        </div>
+        <% if @payment.company&.cash_fund_enabled? %>
+          <div style="font-size: 12px; color: #cbd5e1; margin-top: 2px;">
+            Fuente: <%= @payment.funding_source_label %>
+          </div>
+        <% end %>
       </div>
       <div style="text-align: right;">
         <div class="total-amount">$<%= sprintf('%.2f', @payment.amount.to_f) %> <%= @payment.currency %></div>

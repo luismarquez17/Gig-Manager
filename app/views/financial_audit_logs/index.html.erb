@@ -19,7 +19,9 @@
 
       <div style="display: flex; gap: 10px; flex-wrap: wrap;">
         <%= link_to "← Volver a Finanzas", financials_dashboard_path, class: "btn-main btn-gray-custom", style: "padding: 8px 16px; border-radius: 8px; font-weight: 700; text-decoration: none; font-size: 0.9em; display: inline-flex; align-items: center; gap: 6px;" %>
-        <%= link_to "🏦 Ver Caja General", cash_register_path, class: "btn-main btn-primary-custom", style: "padding: 8px 16px; border-radius: 8px; font-weight: 700; text-decoration: none; font-size: 0.9em; display: inline-flex; align-items: center; gap: 6px;" %>
+        <% if cash_fund_enabled? %>
+          <%= link_to "🏦 Ver Caja General", cash_register_path, class: "btn-main btn-primary-custom", style: "padding: 8px 16px; border-radius: 8px; font-weight: 700; text-decoration: none; font-size: 0.9em; display: inline-flex; align-items: center; gap: 6px;" %>
+        <% end %>
       </div>
     </div>
   </header>
