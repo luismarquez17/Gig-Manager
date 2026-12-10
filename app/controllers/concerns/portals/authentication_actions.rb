@@ -44,7 +44,9 @@ module Portals
           user.update_column(:client_id, @gig.client_id)
         end
 
+        user.remember_me = true
         sign_in(user)
+        remember_me(user)
         if user.client?
           redirect_to client_gig_path(@gig), notice: "🎉 ¡Bienvenido #{user.display_name}! Tienes el control total de tu evento."
         else
@@ -100,7 +102,9 @@ module Portals
         user.password_confirmation = password_confirmation
         if user.save
           @client.update_column(:email, user.email) if @client.email != user.email
+          user.remember_me = true
           sign_in(user)
+          remember_me(user)
           redirect_to client_gig_path(@gig), notice: "🔒 ¡Tu cuenta de cliente ha sido activada con éxito! Ahora tienes el control total de tu evento, #{client_target_name.presence || user.display_name}."
         else
           redirect_to access_public_portal_path(@gig.portal_token), alert: "No se pudo activar la cuenta: #{user.errors.full_messages.join(', ')}"

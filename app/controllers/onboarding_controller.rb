@@ -29,7 +29,9 @@ class OnboardingController < ApplicationController
     end
 
     if @user.save
+      @user.remember_me = true
       sign_in(@user)
+      remember_me(@user)
       redirect_to root_path, notice: "🎉 ¡Bienvenido a Gig Manager! Te has unido exitosamente a #{@company.name} como #{@user.role.capitalize}."
     else
       render :show, status: :unprocessable_entity

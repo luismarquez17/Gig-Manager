@@ -18,6 +18,8 @@ module Users
       @user = User.from_omniauth(auth, plan: pending_plan, modules: pending_modules)
 
       if @user&.persisted?
+        @user.remember_me = true
+        remember_me(@user)
         flash[:notice] = "Has iniciado sesión exitosamente con Google."
         sign_in_and_redirect @user, event: :authentication
       else

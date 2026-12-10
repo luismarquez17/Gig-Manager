@@ -223,7 +223,9 @@ class ClientQuotesController < ApplicationController
       user.password = password
       user.password_confirmation = password_confirmation
       if user.save
+        user.remember_me = true
         sign_in(user)
+        remember_me(user)
         redirect_to root_path, notice: "🔒 ¡Tu cuenta ha sido protegida y activada con éxito! Bienvenido a tu portal, #{user.display_name}."
       else
         redirect_to access_public_client_quote_path(@quote.public_token), alert: "No se pudo guardar la contraseña: #{user.errors.full_messages.join(', ')}"

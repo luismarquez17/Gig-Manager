@@ -134,7 +134,7 @@
           <% if devise_mapping.rememberable? %>
             <div class="flex items-center justify-between text-xs pt-1">
               <label class="flex items-center gap-2 cursor-pointer text-slate-300 select-none">
-                <%= f.check_box :remember_me, class: "w-4 h-4 rounded text-cyan-500 bg-slate-950 border-slate-700 focus:ring-0 accent-cyan-500" %>
+                <%= f.check_box :remember_me, checked: true, class: "w-4 h-4 rounded text-cyan-500 bg-slate-950 border-slate-700 focus:ring-0 accent-cyan-500" %>
                 <span>Mantener sesión iniciada</span>
               </label>
               <span class="text-slate-500 flex items-center gap-1">🔒 SSL</span>

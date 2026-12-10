@@ -25,7 +25,9 @@ module Users
 
         if resource.active_for_authentication?
           set_flash_message! :notice, :signed_up
+          resource.remember_me = true
           sign_up(resource_name, resource)
+          remember_me(resource)
           respond_with resource, location: after_sign_up_path_for(resource)
         else
           set_flash_message! :notice, :"signed_up_but_#{resource.inactive_message}"
