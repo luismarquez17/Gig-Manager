@@ -22,6 +22,6 @@ module GigManager
     # in config/environments, which are processed later.
     #
     # Compresión Gzip para respuestas HTML/JSON/CSS (reduce ~75% el peso de red en móvil y web)
-    config.middleware.use Rack::Deflate
+    config.middleware.use Rack::Deflater
   end
 end
