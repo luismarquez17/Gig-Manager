@@ -1,14 +1,19 @@
-<%# --- PANTALLA DE CARGA INTELIGENTE CON BLUR GLASSMORPHISM (SOLO SI TARDA > 260ms) --- %>
+<%# --- PANTALLA DE CARGA INTELIGENTE CON BLUR GLASSMORPHISM (TURBO-PERMANENT) --- %>
 <style>
+  /* Ocultar la barra azul nativa de Turbo para usar nuestra barra + blur elegante */
+  .turbo-progress-bar {
+    display: none !important;
+  }
+
   #gig-top-progress {
     position: fixed;
     top: 0;
     left: 0;
     height: 3px;
     width: 0%;
-    z-index: 2147483646;
+    z-index: 2147483647;
     background: linear-gradient(90deg, #06b6d4, #3b82f6, #6366f1);
-    box-shadow: 0 0 10px rgba(59, 130, 246, 0.55);
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.65);
     opacity: 0;
     pointer-events: none;
     transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
@@ -16,37 +21,37 @@
 
   #gig-top-progress.is-loading {
     opacity: 1;
-    width: 78%;
-    transition: width 2.2s cubic-bezier(0.12, 0.8, 0.32, 1), opacity 0.15s ease;
+    width: 82%;
+    transition: width 2.4s cubic-bezier(0.12, 0.8, 0.32, 1), opacity 0.12s ease;
   }
 
   #gig-top-progress.is-finishing {
     opacity: 0;
     width: 100%;
-    transition: width 0.18s ease, opacity 0.22s ease 0.08s;
+    transition: width 0.18s ease, opacity 0.24s ease 0.08s;
   }
 
   #gig-page-loader {
     position: fixed;
     inset: 0;
-    z-index: 2147483645;
+    z-index: 2147483646;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: rgba(248, 250, 252, 0.58);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: rgba(248, 250, 252, 0.52);
+    backdrop-filter: blur(11px);
+    -webkit-backdrop-filter: blur(11px);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.22s ease, visibility 0.22s ease;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
   }
 
   [data-theme="dark"] #gig-page-loader,
   [data-theme="stage"] #gig-page-loader,
   [data-theme="gerovip"] #gig-page-loader {
-    background: rgba(15, 23, 42, 0.62);
+    background: rgba(15, 23, 42, 0.58);
   }
 
   #gig-page-loader.is-visible {
@@ -61,15 +66,15 @@
     align-items: center;
     text-align: center;
     gap: 14px;
-    padding: 26px 32px;
+    padding: 26px 34px;
     min-width: 240px;
     max-width: 320px;
     border-radius: 24px;
-    background: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.92);
     border: 1px solid rgba(148, 163, 184, 0.28);
-    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
-    transform: translateY(8px) scale(0.96);
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.65) inset;
+    transform: translateY(10px) scale(0.95);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   #gig-page-loader.is-visible .gig-loader-card {
@@ -79,15 +84,15 @@
   [data-theme="dark"] .gig-loader-card,
   [data-theme="stage"] .gig-loader-card,
   [data-theme="gerovip"] .gig-loader-card {
-    background: rgba(15, 23, 42, 0.9);
-    border-color: rgba(148, 163, 184, 0.22);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+    background: rgba(15, 23, 42, 0.92);
+    border-color: rgba(148, 163, 184, 0.24);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.07) inset;
   }
 
   .gig-loader-orb {
     position: relative;
-    width: 56px;
-    height: 56px;
+    width: 58px;
+    height: 58px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -100,7 +105,7 @@
     border: 3px solid rgba(59, 130, 246, 0.16);
     border-top-color: #2563eb;
     border-right-color: #06b6d4;
-    animation: gigLoaderSpin 0.85s linear infinite;
+    animation: gigLoaderSpin 0.8s linear infinite;
   }
 
   .gig-loader-ring-inner {
@@ -109,17 +114,17 @@
     border-radius: 50%;
     border: 2px solid transparent;
     border-bottom-color: #6366f1;
-    animation: gigLoaderSpinReverse 1.2s linear infinite;
+    animation: gigLoaderSpinReverse 1.15s linear infinite;
   }
 
   .gig-loader-core {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
-    animation: gigLoaderPulse 1.5s ease-in-out infinite;
+    animation: gigLoaderPulse 1.4s ease-in-out infinite;
   }
 
   .gig-loader-core img {
@@ -130,7 +135,7 @@
   }
 
   .gig-loader-title {
-    font-size: 0.96rem;
+    font-size: 0.98rem;
     font-weight: 800;
     color: #0f172a;
     letter-spacing: -0.01em;
@@ -174,9 +179,9 @@
   }
 </style>
 
-<div id="gig-top-progress" aria-hidden="true"></div>
+<div id="gig-top-progress" data-turbo-permanent aria-hidden="true"></div>
 
-<div id="gig-page-loader" role="status" aria-live="polite" aria-hidden="true">
+<div id="gig-page-loader" data-turbo-permanent role="status" aria-live="polite" aria-hidden="true">
   <div class="gig-loader-card">
     <div class="gig-loader-orb">
       <div class="gig-loader-ring"></div>
@@ -192,14 +197,15 @@
 
 <script>
   (function() {
-    if (window._gigPageLoaderInitialized) return;
-    window._gigPageLoaderInitialized = true;
+    if (window._gigPageLoaderV2Initialized) return;
+    window._gigPageLoaderV2Initialized = true;
 
-    var DELAY_MS = 260;
-    var SAFETY_TIMEOUT_MS = 12000;
+    var DELAY_MS = 100;
+    var SAFETY_TIMEOUT_MS = 15000;
     var showTimer = null;
     var safetyTimer = null;
     var lastClickedLabel = null;
+    var isNavigating = false;
 
     function routeLabelForUrl(urlStr) {
       try {
@@ -211,6 +217,7 @@
         if (path === '/gigs/new') return 'Preparando Nuevo Evento...';
         if (path.indexOf('/gigs') === 0 || path.indexOf('/my_gigs') === 0) return 'Cargando Eventos...';
         if (path.indexOf('/employee_payments') === 0 || path.indexOf('/my_payments') === 0) return 'Cargando Nómina y Pagos...';
+        if (path.indexOf('/gig_payments') === 0) return 'Cargando Pagos de Shows...';
         if (path.indexOf('/financials') === 0) return 'Cargando Métricas Financieras...';
         if (path.indexOf('/cash_adjustments') === 0 || path.indexOf('/caja') === 0) return 'Cargando Caja General...';
         if (path.indexOf('/clients') === 0) return 'Cargando Clientes...';
@@ -236,8 +243,14 @@
       return cleaned;
     }
 
+    function clearTimers() {
+      if (showTimer) { clearTimeout(showTimer); showTimer = null; }
+      if (safetyTimer) { clearTimeout(safetyTimer); safetyTimer = null; }
+    }
+
     function startLoader(label, sub) {
       clearTimers();
+      isNavigating = true;
 
       var bar = document.getElementById('gig-top-progress');
       var overlay = document.getElementById('gig-page-loader');
@@ -253,11 +266,13 @@
         bar.classList.add('is-loading');
       }
 
-      // Solo mostramos el blur si realmente se tarda más de DELAY_MS (evita parpadeos en clics rápidos)
+      // Mostrar el blur tras 100ms (si la carga es instantánea por caché/prefetch no parpadea)
       showTimer = setTimeout(function() {
-        if (overlay) {
-          overlay.classList.add('is-visible');
-          overlay.setAttribute('aria-hidden', 'false');
+        if (!isNavigating) return;
+        var ov = document.getElementById('gig-page-loader');
+        if (ov) {
+          ov.classList.add('is-visible');
+          ov.setAttribute('aria-hidden', 'false');
         }
       }, DELAY_MS);
 
@@ -266,6 +281,7 @@
 
     function stopLoader() {
       clearTimers();
+      isNavigating = false;
       lastClickedLabel = null;
 
       var bar = document.getElementById('gig-top-progress');
@@ -280,48 +296,50 @@
         bar.classList.remove('is-loading');
         bar.classList.add('is-finishing');
         setTimeout(function() {
-          if (bar) bar.classList.remove('is-finishing');
+          var b = document.getElementById('gig-top-progress');
+          if (b) b.classList.remove('is-finishing');
         }, 280);
       }
     }
 
-    function clearTimers() {
-      if (showTimer) { clearTimeout(showTimer); showTimer = null; }
-      if (safetyTimer) { clearTimeout(safetyTimer); safetyTimer = null; }
-    }
-
-    // Captura etiqueta del enlace que el usuario tocó
+    // 1. Captura etiqueta del enlace tocado (tanto en PC como en móvil)
     document.addEventListener('click', function(e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       var link = e.target.closest('a[href]');
       if (!link) return;
       var href = link.getAttribute('href') || '';
       if (!href || href.charAt(0) === '#' || link.target === '_blank' || link.hasAttribute('download')) return;
       if (/^(mailto:|tel:|javascript:)/i.test(href)) return;
 
+      // Ignorar enlaces externos (WhatsApp, Google Maps, etc.)
+      try {
+        var parsed = new URL(href, window.location.origin);
+        if (parsed.origin !== window.location.origin) return;
+      } catch (err) { return; }
+
       var text = cleanText(link.getAttribute('data-loader-label') || link.textContent);
       lastClickedLabel = text ? ('Abriendo ' + text + '...') : routeLabelForUrl(href);
 
-      // Si el enlace tiene data-turbo="false", disparamos el loader manualmente
       if (link.getAttribute('data-turbo') === 'false') {
         startLoader(lastClickedLabel || routeLabelForUrl(href) || 'Cargando...', 'Preparando tu pantalla');
       }
     }, true);
 
-    // Navegación Turbo Drive
-    document.addEventListener('turbo:before-visit', function(e) {
+    // 2. Navegación Turbo Drive (usar turbo:visit que se dispara cuando realmente inicia la visita)
+    document.addEventListener('turbo:visit', function(e) {
       var url = e.detail && e.detail.url ? e.detail.url : '';
       var label = routeLabelForUrl(url) || lastClickedLabel || 'Cargando...';
       startLoader(label, 'Preparando tu pantalla');
     });
 
-    // Envío de formularios con Turbo
+    // 3. Envío de formularios con Turbo
     document.addEventListener('turbo:submit-start', function(e) {
       var form = e.target;
       if (form && form.closest('#gigai-copilot-widget')) return;
       startLoader('Guardando cambios...', 'Procesando tu solicitud');
     });
 
-    // Envío de formularios sin Turbo
+    // 4. Envío de formularios sin Turbo
     document.addEventListener('submit', function(e) {
       var form = e.target;
       if (!form || form.dataset.turbo !== 'false') return;
@@ -329,12 +347,15 @@
       startLoader('Procesando...', 'Un momento por favor');
     });
 
-    // Cierre inmediato al completar carga o error
+    // 5. SOLO cerrar cuando la página REAL terminó de cargar (no en previews ni before-cache)
     document.addEventListener('turbo:load', stopLoader);
-    document.addEventListener('turbo:render', stopLoader);
-    document.addEventListener('turbo:before-cache', stopLoader);
     document.addEventListener('turbo:fetch-request-error', stopLoader);
-    document.addEventListener('turbo:submit-end', stopLoader);
+    document.addEventListener('turbo:submit-end', function(e) {
+      // Si el form respondió con error (422) o Turbo Stream sin redirección, cerrar el loader
+      if (e.detail && e.detail.fetchResponse && !e.detail.fetchResponse.redirected) {
+        stopLoader();
+      }
+    });
     window.addEventListener('pageshow', stopLoader);
   })();
 </script>
