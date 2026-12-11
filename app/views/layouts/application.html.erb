@@ -3,6 +3,7 @@
   <head>
     <title>GigManager</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="turbo-prefetch" content="true">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
@@ -68,6 +69,7 @@
     </div>
 
     <%= render 'layouts/shared/core_scripts' %>
+    <%= render 'layouts/shared/page_loader' %>
     <%= render 'layouts/shared/copilot_widget' %>
     <%= render 'layouts/shared/global_modals' %>
     <%= render 'layouts/shared/guided_tour' %>

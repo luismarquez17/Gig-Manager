@@ -35,7 +35,7 @@
       </button>
       <%= link_to notifications_path, style: "background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: white; width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; position: relative; text-decoration: none; font-size: 1.05rem;", aria: { label: "Notificaciones" } do %>
         🔔
-        <% unread_count = current_user&.unread_notifications_count.to_i %>
+        <% unread_count = layout_badges[:unread_notifications].to_i %>
         <span id="mobile-topbar-unread-badge" style="<%= unread_count > 0 ? '' : 'display: none;' %> position: absolute; top: -4px; right: -4px; background: #ef4444; color: white; border-radius: 99px; font-size: 0.65rem; font-weight: 800; min-width: 17px; height: 17px; line-height: 17px; text-align: center; padding: 0 3px; border: 2px solid #0f172a;">
           <%= unread_count %>
         </span>

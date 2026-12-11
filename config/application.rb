@@ -21,7 +21,7 @@ module GigManager
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.
     #
-    # config.time_zone = "Central Time (US & Canada)"
-    # config.eager_load_paths << Rails.root.join("extras")
+    # Compresión Gzip para respuestas HTML/JSON/CSS (reduce ~75% el peso de red en móvil y web)
+    config.middleware.use Rack::Deflate
   end
 end

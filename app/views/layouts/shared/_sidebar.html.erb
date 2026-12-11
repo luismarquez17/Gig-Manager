@@ -108,9 +108,7 @@
           <div class="nav-header">Operación</div>
           <%= link_to gigs_path, class: "sidebar-link #{'active' if controller_name == 'gigs' && action_name != 'my'}" do %>
             <span class="icon"><%= venue_mode? ? '🏛️' : '🎸' %></span> <span><%= company_term(:gig_plural, 'Gigs / Eventos') %></span>
-            <% 
-              pending_upsells_count = current_company&.gig_upsell_requests&.pending&.count rescue 0 
-            %>
+            <% pending_upsells_count = layout_badges[:pending_upsells].to_i %>
             <% if pending_upsells_count.to_i > 0 %>
               <span style="background: #3b82f6; color: white; border-radius: 99px; font-size: 0.72em; padding: 2px 7px; font-weight: 800; margin-left: auto;">
                 <%= pending_upsells_count %>
@@ -211,9 +209,7 @@
         <% if module_enabled?(:payroll) %>
           <%= link_to employee_payments_path, class: "sidebar-link #{'active' if controller_name == 'employee_payments'}" do %>
             <span class="icon">💰</span> <span><%= venue_mode? ? 'Nómina / Pagos a personal' : 'Nómina de trabajadores' %></span>
-            <% 
-              pending_count = current_company&.employee_payments&.pending_approval&.count rescue 0 
-            %>
+            <% pending_count = layout_badges[:pending_employee_payments].to_i %>
             <% if pending_count.to_i > 0 %>
               <span style="background: #f59e0b; color: white; border-radius: 99px; font-size: 0.72em; padding: 2px 7px; font-weight: 800; margin-left: auto;">
                 <%= pending_count %>
@@ -245,7 +241,7 @@
               </span>
             <% else %>
               <span style="background: rgba(99, 102, 241, 0.25); color: #c7d2fe; border-radius: 99px; font-size: 0.7em; padding: 2px 7px; font-weight: 800; margin-left: auto;">
-                <%= current_company.enabled_module_keys.count %>/<%= AppModule.all.count %>
+                <%= current_company.enabled_module_keys.count %>/<%= layout_badges[:total_app_modules] %>
               </span>
             <% end %>
           <% end %>

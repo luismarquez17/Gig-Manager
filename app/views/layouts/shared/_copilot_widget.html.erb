@@ -130,7 +130,7 @@
 
       <%# SUGERENCIAS RÁPIDAS (PILLS CAROUSEL) %>
       <% 
-        pending_approvals_count = (current_company.employee_payments.pending_approval.count rescue 0) + (GigPayment.joins(:gig).where(gigs: { company_id: current_company.id }).pending_approval.count rescue 0)
+        pending_approvals_count = layout_badges[:pending_employee_payments].to_i + layout_badges[:pending_gig_payments].to_i
       %>
       <div class="gigai-quick-pills-bar">
         <div class="gigai-quick-pills-track">

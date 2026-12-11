@@ -6,7 +6,7 @@ class ApplicationController < ActionController::Base
   before_action :check_company_subscription!
   before_action :ensure_company_onboarding!
 
-  helper_method :current_company, :superadmin?, :module_enabled?, :cash_fund_enabled?
+  helper_method :current_company, :superadmin?, :module_enabled?, :cash_fund_enabled?, :layout_badges
 
   def current_company
     Current.company ||= find_or_create_default_company
@@ -24,6 +24,36 @@ class ApplicationController < ActionController::Base
   def cash_fund_enabled?
     return false unless current_company.present?
     current_company.respond_to?(:cash_fund_enabled) && current_company.cash_fund_enabled == true
+  end
+
+  # Memoiza y cachea por 15s los contadores del layout/sidebar para evitar 8-12 queries SQL repetidas en cada clic
+  def layout_badges
+    @layout_badges ||= begin
+      return {} unless user_signed_in? && current_company.present?
+
+      company_id = current_company.id
+      user_id = current_user.id
+      is_leader = current_user.leader? || current_user.superadmin?
+
+      company_counts = Rails.cache.fetch("layout_badges/c_#{company_id}_#{is_leader ? 'l' : 'w'}", expires_in: 15.seconds) do
+        if is_leader
+          {
+            pending_employee_payments: (current_company.employee_payments.pending_approval.count rescue 0),
+            pending_gig_payments: (GigPayment.joins(:gig).where(gigs: { company_id: company_id }).pending_approval.count rescue 0),
+            pending_upsells: (current_company.gig_upsell_requests.pending.count rescue 0),
+            total_app_modules: (AppModule.count rescue 0)
+          }
+        else
+          { pending_employee_payments: 0, pending_gig_payments: 0, pending_upsells: 0, total_app_modules: 0 }
+        end
+      end
+
+      unread_notifs = Rails.cache.fetch("layout_badges/u_#{user_id}_unread", expires_in: 10.seconds) do
+        (current_user.unread_notifications_count.to_i rescue 0)
+      end
+
+      company_counts.merge(unread_notifications: unread_notifs)
+    end
   end
 
   protected
