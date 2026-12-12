@@ -1,6 +1,6 @@
-<%# --- PANTALLA DE CARGA INTELIGENTE CON BLUR GLASSMORPHISM (TURBO-PERMANENT) --- %>
+<%# --- PANTALLA DE CARGA INTELIGENTE CON SILUETAS (SKELETON SHIMMER) + BLUR GLASSMORPHISM --- %>
 <style>
-  /* Ocultar la barra azul nativa de Turbo para usar nuestra barra + blur elegante */
+  /* Ocultar la barra azul nativa de Turbo para usar nuestra barra + silueta elegante */
   .turbo-progress-bar {
     display: none !important;
   }
@@ -31,17 +31,23 @@
     transition: width 0.18s ease, opacity 0.24s ease 0.08s;
   }
 
+  /* Overlay con blur sobre el área principal (respeta el sidebar en PC) */
   #gig-page-loader {
     position: fixed;
-    inset: 0;
-    z-index: 2147483646;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: <%= user_signed_in? ? '280px' : '0' %>;
+    z-index: 2147483645;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 20px;
-    background: rgba(248, 250, 252, 0.52);
-    backdrop-filter: blur(11px);
-    -webkit-backdrop-filter: blur(11px);
+    justify-content: flex-start;
+    padding: 36px 40px;
+    overflow: hidden;
+    background: rgba(248, 250, 252, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -51,7 +57,7 @@
   [data-theme="dark"] #gig-page-loader,
   [data-theme="stage"] #gig-page-loader,
   [data-theme="gerovip"] #gig-page-loader {
-    background: rgba(15, 23, 42, 0.58);
+    background: rgba(15, 23, 42, 0.84);
   }
 
   #gig-page-loader.is-visible {
@@ -60,86 +66,67 @@
     pointer-events: auto;
   }
 
-  .gig-loader-card {
+  /* Contenedor de siluetas */
+  .gig-skel-wrap {
+    width: 100%;
+    max-width: 1120px;
     display: flex;
     flex-direction: column;
+    gap: 20px;
+    transform: translateY(8px);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  #gig-page-loader.is-visible .gig-skel-wrap {
+    transform: translateY(0);
+  }
+
+  /* Píldora flotante superior con spinner + nombre de la pantalla destino */
+  .gig-loader-pill {
+    position: fixed;
+    top: 22px;
+    left: <%= user_signed_in? ? 'calc(50% + 140px)' : '50%' %>;
+    transform: translateX(-50%) translateY(-6px);
+    z-index: 2147483646;
+    display: inline-flex;
     align-items: center;
-    text-align: center;
-    gap: 14px;
-    padding: 26px 34px;
-    min-width: 240px;
-    max-width: 320px;
-    border-radius: 24px;
-    background: rgba(255, 255, 255, 0.92);
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.65) inset;
-    transform: translateY(10px) scale(0.95);
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    gap: 10px;
+    padding: 9px 18px 9px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  #gig-page-loader.is-visible .gig-loader-card {
-    transform: translateY(0) scale(1);
+  #gig-page-loader.is-visible .gig-loader-pill {
+    transform: translateX(-50%) translateY(0);
   }
 
-  [data-theme="dark"] .gig-loader-card,
-  [data-theme="stage"] .gig-loader-card,
-  [data-theme="gerovip"] .gig-loader-card {
-    background: rgba(15, 23, 42, 0.92);
-    border-color: rgba(148, 163, 184, 0.24);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.07) inset;
+  [data-theme="dark"] .gig-loader-pill,
+  [data-theme="stage"] .gig-loader-pill,
+  [data-theme="gerovip"] .gig-loader-pill {
+    background: rgba(15, 23, 42, 0.95);
+    border-color: rgba(148, 163, 184, 0.26);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   }
 
-  .gig-loader-orb {
-    position: relative;
-    width: 58px;
-    height: 58px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .gig-loader-ring {
-    position: absolute;
-    inset: 0;
+  .gig-pill-spinner {
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
-    border: 3px solid rgba(59, 130, 246, 0.16);
+    border: 2.5px solid rgba(59, 130, 246, 0.2);
     border-top-color: #2563eb;
     border-right-color: #06b6d4;
-    animation: gigLoaderSpin 0.8s linear infinite;
-  }
-
-  .gig-loader-ring-inner {
-    position: absolute;
-    inset: 7px;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    border-bottom-color: #6366f1;
-    animation: gigLoaderSpinReverse 1.15s linear infinite;
-  }
-
-  .gig-loader-core {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    animation: gigLoaderPulse 1.4s ease-in-out infinite;
-  }
-
-  .gig-loader-core img {
-    width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    object-fit: contain;
+    animation: gigSkelSpin 0.75s linear infinite;
+    flex-shrink: 0;
   }
 
   .gig-loader-title {
-    font-size: 0.98rem;
+    font-size: 0.86rem;
     font-weight: 800;
     color: #0f172a;
-    letter-spacing: -0.01em;
-    line-height: 1.25;
+    white-space: nowrap;
   }
 
   [data-theme="dark"] .gig-loader-title,
@@ -148,30 +135,130 @@
     color: #f8fafc;
   }
 
-  .gig-loader-sub {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: #64748b;
-    margin-top: -8px;
+  /* Bloques de silueta con animación shimmer */
+  .gig-skel-bone {
+    position: relative;
+    overflow: hidden;
+    background: rgba(203, 213, 225, 0.55);
+    border-radius: 12px;
   }
 
-  [data-theme="dark"] .gig-loader-sub,
-  [data-theme="stage"] .gig-loader-sub,
-  [data-theme="gerovip"] .gig-loader-sub {
-    color: #94a3b8;
+  [data-theme="dark"] .gig-skel-bone,
+  [data-theme="stage"] .gig-skel-bone,
+  [data-theme="gerovip"] .gig-skel-bone {
+    background: rgba(51, 65, 85, 0.55);
   }
 
-  @keyframes gigLoaderSpin {
+  .gig-skel-bone::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+    animation: gigSkelShimmer 1.35s ease-in-out infinite;
+  }
+
+  [data-theme="dark"] .gig-skel-bone::after,
+  [data-theme="stage"] .gig-skel-bone::after,
+  [data-theme="gerovip"] .gig-skel-bone::after {
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.1) 50%, transparent 100%);
+  }
+
+  .gig-skel-card {
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(226, 232, 240, 0.85);
+    border-radius: 20px;
+    padding: 20px 22px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
+  }
+
+  [data-theme="dark"] .gig-skel-card,
+  [data-theme="stage"] .gig-skel-card,
+  [data-theme="gerovip"] .gig-skel-card {
+    background: rgba(30, 41, 59, 0.65);
+    border-color: rgba(71, 85, 105, 0.45);
+  }
+
+  .gig-skel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-top: 26px;
+  }
+
+  .gig-skel-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .gig-skel-grid-2 {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 18px;
+  }
+
+  .gig-skel-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 20px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(226, 232, 240, 0.85);
+  }
+
+  [data-theme="dark"] .gig-skel-row,
+  [data-theme="stage"] .gig-skel-row,
+  [data-theme="gerovip"] .gig-skel-row {
+    background: rgba(30, 41, 59, 0.65);
+    border-color: rgba(71, 85, 105, 0.45);
+  }
+
+  .gig-skel-layout {
+    display: none;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .gig-skel-layout.is-active {
+    display: flex;
+  }
+
+  @media (max-width: 960px) {
+    #gig-page-loader {
+      left: 0 !important;
+      top: 58px;
+      padding: 20px 16px;
+    }
+
+    .gig-loader-pill {
+      left: 50% !important;
+      top: 70px;
+    }
+
+    .gig-skel-grid-4 {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .gig-skel-grid-2 {
+      grid-template-columns: 1fr;
+    }
+
+    .gig-skel-header {
+      margin-top: 34px;
+    }
+  }
+
+  @keyframes gigSkelSpin {
     to { transform: rotate(360deg); }
   }
 
-  @keyframes gigLoaderSpinReverse {
-    to { transform: rotate(-360deg); }
-  }
-
-  @keyframes gigLoaderPulse {
-    0%, 100% { transform: scale(1); opacity: 0.92; }
-    50% { transform: scale(1.08); opacity: 1; }
+  @keyframes gigSkelShimmer {
+    100% { transform: translateX(100%); }
   }
 
   @media print {
@@ -182,23 +269,95 @@
 <div id="gig-top-progress" data-turbo-permanent aria-hidden="true"></div>
 
 <div id="gig-page-loader" data-turbo-permanent role="status" aria-live="polite" aria-hidden="true">
-  <div class="gig-loader-card">
-    <div class="gig-loader-orb">
-      <div class="gig-loader-ring"></div>
-      <div class="gig-loader-ring-inner"></div>
-      <div class="gig-loader-core">
-        <img src="/icons/logo.svg" alt="" />
+  <div class="gig-loader-pill">
+    <div class="gig-pill-spinner"></div>
+    <span class="gig-loader-title" id="gig-loader-title">Cargando...</span>
+  </div>
+
+  <div class="gig-skel-wrap">
+    <%# Cabecera común de silueta %>
+    <div class="gig-skel-header">
+      <div style="display: flex; flex-direction: column; gap: 8px; flex: 1;">
+        <div class="gig-skel-bone" style="height: 26px; width: 42%; max-width: 280px; border-radius: 10px;"></div>
+        <div class="gig-skel-bone" style="height: 13px; width: 62%; max-width: 420px; border-radius: 8px; opacity: 0.7;"></div>
+      </div>
+      <div class="gig-skel-bone" style="height: 38px; width: 130px; border-radius: 12px; flex-shrink: 0;"></div>
+    </div>
+
+    <%# 1. SILUETA: DASHBOARD / FINANZAS (Tarjetas KPI + bloque inferior) %>
+    <div id="gig-skel-dashboard" class="gig-skel-layout is-active">
+      <div class="gig-skel-grid-4">
+        <% 4.times do %>
+          <div class="gig-skel-card" style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="gig-skel-bone" style="height: 11px; width: 58%; border-radius: 6px;"></div>
+            <div class="gig-skel-bone" style="height: 30px; width: 76%; border-radius: 9px;"></div>
+            <div class="gig-skel-bone" style="height: 11px; width: 48%; border-radius: 6px; opacity: 0.7;"></div>
+          </div>
+        <% end %>
+      </div>
+      <div class="gig-skel-card" style="display: flex; flex-direction: column; gap: 14px; padding: 24px;">
+        <div class="gig-skel-bone" style="height: 16px; width: 32%; border-radius: 8px;"></div>
+        <div class="gig-skel-bone" style="height: 14px; width: 100%; border-radius: 8px; opacity: 0.75;"></div>
+        <div class="gig-skel-bone" style="height: 14px; width: 92%; border-radius: 8px; opacity: 0.65;"></div>
+        <div class="gig-skel-bone" style="height: 14px; width: 84%; border-radius: 8px; opacity: 0.55;"></div>
       </div>
     </div>
-    <div class="gig-loader-title" id="gig-loader-title">Cargando...</div>
-    <div class="gig-loader-sub" id="gig-loader-sub">Preparando tu pantalla</div>
+
+    <%# 2. SILUETA: LISTADOS (Eventos, Nómina, Clientes, Inventario) %>
+    <div id="gig-skel-list" class="gig-skel-layout">
+      <div class="gig-skel-card" style="padding: 14px 18px; display: flex; gap: 12px; align-items: center;">
+        <div class="gig-skel-bone" style="height: 36px; flex: 1; border-radius: 10px;"></div>
+        <div class="gig-skel-bone" style="height: 36px; width: 110px; border-radius: 10px;"></div>
+      </div>
+      <% 5.times do %>
+        <div class="gig-skel-row">
+          <div style="display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0;">
+            <div class="gig-skel-bone" style="width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;"></div>
+            <div style="display: flex; flex-direction: column; gap: 8px; flex: 1;">
+              <div class="gig-skel-bone" style="height: 15px; width: 46%; max-width: 240px; border-radius: 7px;"></div>
+              <div class="gig-skel-bone" style="height: 11px; width: 68%; max-width: 340px; border-radius: 6px; opacity: 0.7;"></div>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
+            <div class="gig-skel-bone" style="height: 26px; width: 78px; border-radius: 99px;"></div>
+            <div class="gig-skel-bone" style="height: 30px; width: 64px; border-radius: 10px;"></div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <%# 3. SILUETA: DETALLE DE EVENTO / FORMULARIO %>
+    <div id="gig-skel-detail" class="gig-skel-layout">
+      <div class="gig-skel-grid-2">
+        <div class="gig-skel-card" style="display: flex; flex-direction: column; gap: 14px; padding: 24px;">
+          <div class="gig-skel-bone" style="height: 20px; width: 55%; border-radius: 8px;"></div>
+          <div class="gig-skel-bone" style="height: 14px; width: 85%; border-radius: 7px; opacity: 0.8;"></div>
+          <div class="gig-skel-bone" style="height: 14px; width: 70%; border-radius: 7px; opacity: 0.7;"></div>
+          <div style="display: flex; gap: 10px; margin-top: 8px;">
+            <div class="gig-skel-bone" style="height: 36px; width: 120px; border-radius: 10px;"></div>
+            <div class="gig-skel-bone" style="height: 36px; width: 120px; border-radius: 10px;"></div>
+          </div>
+        </div>
+        <div class="gig-skel-card" style="display: flex; flex-direction: column; gap: 12px; padding: 24px;">
+          <div class="gig-skel-bone" style="height: 12px; width: 45%; border-radius: 6px;"></div>
+          <div class="gig-skel-bone" style="height: 34px; width: 68%; border-radius: 9px;"></div>
+          <div class="gig-skel-bone" style="height: 10px; width: 100%; border-radius: 99px;"></div>
+          <div class="gig-skel-bone" style="height: 36px; width: 100%; border-radius: 10px; margin-top: 6px;"></div>
+        </div>
+      </div>
+      <div class="gig-skel-card" style="display: flex; flex-direction: column; gap: 14px; padding: 22px;">
+        <div class="gig-skel-bone" style="height: 16px; width: 36%; border-radius: 8px;"></div>
+        <div class="gig-skel-bone" style="height: 44px; width: 100%; border-radius: 12px; opacity: 0.75;"></div>
+        <div class="gig-skel-bone" style="height: 44px; width: 100%; border-radius: 12px; opacity: 0.65;"></div>
+      </div>
+    </div>
   </div>
 </div>
 
 <script>
   (function() {
-    if (window._gigPageLoaderV2Initialized) return;
-    window._gigPageLoaderV2Initialized = true;
+    if (window._gigPageLoaderV3Initialized) return;
+    window._gigPageLoaderV3Initialized = true;
 
     var DELAY_MS = 100;
     var SAFETY_TIMEOUT_MS = 15000;
@@ -207,33 +366,42 @@
     var lastClickedLabel = null;
     var isNavigating = false;
 
-    function routeLabelForUrl(urlStr) {
+    function resolveDestination(urlStr) {
       try {
         var path = new URL(urlStr, window.location.origin).pathname;
-        if (path === '/' || path === '/dashboard') return 'Abriendo Panel Principal...';
-        if (/^\/gigs\/\d+\/closeout/.test(path)) return 'Abriendo Cierre de Evento...';
-        if (/^\/gigs\/\d+\/stage_mode/.test(path)) return 'Iniciando Modo Escenario...';
-        if (/^\/gigs\/\d+/.test(path)) return 'Abriendo Evento...';
-        if (path === '/gigs/new') return 'Preparando Nuevo Evento...';
-        if (path.indexOf('/gigs') === 0 || path.indexOf('/my_gigs') === 0) return 'Cargando Eventos...';
-        if (path.indexOf('/employee_payments') === 0 || path.indexOf('/my_payments') === 0) return 'Cargando Nómina y Pagos...';
-        if (path.indexOf('/gig_payments') === 0) return 'Cargando Pagos de Shows...';
-        if (path.indexOf('/financials') === 0) return 'Cargando Métricas Financieras...';
-        if (path.indexOf('/cash_adjustments') === 0 || path.indexOf('/caja') === 0) return 'Cargando Caja General...';
-        if (path.indexOf('/clients') === 0) return 'Cargando Clientes...';
-        if (path.indexOf('/client_quotes') === 0) return 'Cargando Presupuestos...';
-        if (path.indexOf('/preset_budgets') === 0) return 'Cargando Paquetes...';
-        if (path.indexOf('/items') === 0 || path.indexOf('/kits') === 0) return 'Cargando Inventario...';
-        if (path.indexOf('/maintenance') === 0) return 'Cargando Taller...';
-        if (path.indexOf('/reinvestment_goals') === 0) return 'Cargando Metas y Simulador...';
-        if (path.indexOf('/investments') === 0) return 'Cargando Inversiones...';
-        if (path.indexOf('/notifications') === 0) return 'Cargando Notificaciones...';
-        if (path.indexOf('/subscriptions') === 0 || path.indexOf('/modules') === 0) return 'Cargando Suscripción...';
-        if (path.indexOf('/payment_methods') === 0) return 'Cargando Métodos de Pago...';
-        if (path.indexOf('/users') === 0) return 'Cargando Equipo y Accesos...';
-        if (path.indexOf('/superadmin') === 0) return 'Cargando Panel Superadmin...';
+        if (path === '/' || path === '/dashboard') return { label: 'Abriendo Panel Principal...', layout: 'dashboard' };
+        if (/^\/gigs\/\d+\/closeout/.test(path)) return { label: 'Abriendo Cierre de Evento...', layout: 'detail' };
+        if (/^\/gigs\/\d+\/stage_mode/.test(path)) return { label: 'Iniciando Modo Escenario...', layout: 'detail' };
+        if (/^\/gigs\/\d+/.test(path)) return { label: 'Abriendo Evento...', layout: 'detail' };
+        if (path === '/gigs/new' || /\/(new|edit)$/.test(path)) return { label: 'Preparando Formulario...', layout: 'detail' };
+        if (path.indexOf('/gigs') === 0 || path.indexOf('/my_gigs') === 0) return { label: 'Cargando Eventos...', layout: 'list' };
+        if (path.indexOf('/employee_payments') === 0 || path.indexOf('/my_payments') === 0) return { label: 'Cargando Nómina y Pagos...', layout: 'list' };
+        if (path.indexOf('/gig_payments') === 0) return { label: 'Cargando Pagos de Shows...', layout: 'list' };
+        if (path.indexOf('/financials') === 0) return { label: 'Cargando Métricas Financieras...', layout: 'dashboard' };
+        if (path.indexOf('/cash_adjustments') === 0 || path.indexOf('/caja') === 0) return { label: 'Cargando Caja General...', layout: 'dashboard' };
+        if (path.indexOf('/clients') === 0) return { label: 'Cargando Clientes...', layout: 'list' };
+        if (path.indexOf('/client_quotes') === 0) return { label: 'Cargando Presupuestos...', layout: 'list' };
+        if (path.indexOf('/preset_budgets') === 0) return { label: 'Cargando Paquetes...', layout: 'list' };
+        if (path.indexOf('/items') === 0 || path.indexOf('/kits') === 0) return { label: 'Cargando Inventario...', layout: 'list' };
+        if (path.indexOf('/maintenance') === 0) return { label: 'Cargando Taller...', layout: 'list' };
+        if (path.indexOf('/reinvestment_goals') === 0) return { label: 'Cargando Metas y Simulador...', layout: 'dashboard' };
+        if (path.indexOf('/investments') === 0) return { label: 'Cargando Inversiones...', layout: 'list' };
+        if (path.indexOf('/notifications') === 0) return { label: 'Cargando Notificaciones...', layout: 'list' };
+        if (path.indexOf('/subscriptions') === 0 || path.indexOf('/modules') === 0) return { label: 'Cargando Suscripción...', layout: 'dashboard' };
+        if (path.indexOf('/payment_methods') === 0) return { label: 'Cargando Métodos de Pago...', layout: 'detail' };
+        if (path.indexOf('/users') === 0) return { label: 'Cargando Equipo y Accesos...', layout: 'list' };
+        if (path.indexOf('/superadmin') === 0) return { label: 'Cargando Panel Superadmin...', layout: 'dashboard' };
       } catch (e) {}
-      return null;
+      return { label: null, layout: 'list' };
+    }
+
+    function setSkeletonLayout(layoutName) {
+      var layouts = ['dashboard', 'list', 'detail'];
+      var chosen = layouts.indexOf(layoutName) !== -1 ? layoutName : 'list';
+      layouts.forEach(function(name) {
+        var el = document.getElementById('gig-skel-' + name);
+        if (el) el.classList.toggle('is-active', name === chosen);
+      });
     }
 
     function cleanText(raw) {
@@ -248,17 +416,15 @@
       if (safetyTimer) { clearTimeout(safetyTimer); safetyTimer = null; }
     }
 
-    function startLoader(label, sub) {
+    function startLoader(label, layoutName) {
       clearTimers();
       isNavigating = true;
 
       var bar = document.getElementById('gig-top-progress');
-      var overlay = document.getElementById('gig-page-loader');
       var titleEl = document.getElementById('gig-loader-title');
-      var subEl = document.getElementById('gig-loader-sub');
 
       if (titleEl) titleEl.textContent = label || 'Cargando...';
-      if (subEl) subEl.textContent = sub || 'Preparando tu pantalla';
+      setSkeletonLayout(layoutName || 'list');
 
       if (bar) {
         bar.classList.remove('is-finishing');
@@ -266,7 +432,7 @@
         bar.classList.add('is-loading');
       }
 
-      // Mostrar el blur tras 100ms (si la carga es instantánea por caché/prefetch no parpadea)
+      // Mostrar las siluetas con blur tras 100ms (si la carga es instantánea por caché/prefetch no parpadea)
       showTimer = setTimeout(function() {
         if (!isNavigating) return;
         var ov = document.getElementById('gig-page-loader');
@@ -302,7 +468,7 @@
       }
     }
 
-    // 1. Captura etiqueta del enlace tocado (tanto en PC como en móvil)
+    // 1. Captura etiqueta del enlace tocado
     document.addEventListener('click', function(e) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       var link = e.target.closest('a[href]');
@@ -311,32 +477,33 @@
       if (!href || href.charAt(0) === '#' || link.target === '_blank' || link.hasAttribute('download')) return;
       if (/^(mailto:|tel:|javascript:)/i.test(href)) return;
 
-      // Ignorar enlaces externos (WhatsApp, Google Maps, etc.)
       try {
         var parsed = new URL(href, window.location.origin);
         if (parsed.origin !== window.location.origin) return;
       } catch (err) { return; }
 
+      var dest = resolveDestination(href);
       var text = cleanText(link.getAttribute('data-loader-label') || link.textContent);
-      lastClickedLabel = text ? ('Abriendo ' + text + '...') : routeLabelForUrl(href);
+      lastClickedLabel = text ? ('Abriendo ' + text + '...') : dest.label;
 
       if (link.getAttribute('data-turbo') === 'false') {
-        startLoader(lastClickedLabel || routeLabelForUrl(href) || 'Cargando...', 'Preparando tu pantalla');
+        startLoader(lastClickedLabel || dest.label || 'Cargando...', dest.layout);
       }
     }, true);
 
-    // 2. Navegación Turbo Drive (usar turbo:visit que se dispara cuando realmente inicia la visita)
+    // 2. Navegación Turbo Drive
     document.addEventListener('turbo:visit', function(e) {
       var url = e.detail && e.detail.url ? e.detail.url : '';
-      var label = routeLabelForUrl(url) || lastClickedLabel || 'Cargando...';
-      startLoader(label, 'Preparando tu pantalla');
+      var dest = resolveDestination(url);
+      var label = dest.label || lastClickedLabel || 'Cargando...';
+      startLoader(label, dest.layout);
     });
 
     // 3. Envío de formularios con Turbo
     document.addEventListener('turbo:submit-start', function(e) {
       var form = e.target;
       if (form && form.closest('#gigai-copilot-widget')) return;
-      startLoader('Guardando cambios...', 'Procesando tu solicitud');
+      startLoader('Guardando cambios...', 'detail');
     });
 
     // 4. Envío de formularios sin Turbo
@@ -344,14 +511,13 @@
       var form = e.target;
       if (!form || form.dataset.turbo !== 'false') return;
       if (form.target === '_blank') return;
-      startLoader('Procesando...', 'Un momento por favor');
+      startLoader('Procesando...', 'detail');
     });
 
-    // 5. SOLO cerrar cuando la página REAL terminó de cargar (no en previews ni before-cache)
+    // 5. Cerrar al terminar la carga real
     document.addEventListener('turbo:load', stopLoader);
     document.addEventListener('turbo:fetch-request-error', stopLoader);
     document.addEventListener('turbo:submit-end', function(e) {
-      // Si el form respondió con error (422) o Turbo Stream sin redirección, cerrar el loader
       if (e.detail && e.detail.fetchResponse && !e.detail.fetchResponse.redirected) {
         stopLoader();
       }
