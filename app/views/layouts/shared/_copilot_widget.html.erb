@@ -191,10 +191,10 @@
             Estoy conectado en tiempo real a tu caja, cobros y shows. Puedes <strong>escribirme o hablarme por voz con el micrófono</strong> y te responderé en el chat y por voz en español.
           </p>
 
-          <%# PENDIENTES DE AUTORIZAR RENDERIZADOS CON ESTILO FINTECH %>
+          <%# PENDIENTES DE AUTORIZAR RENDERIZADOS CON ESTILO FINTECH (solo consulta si hay pendientes) %>
           <% 
-            pending_ep_list = current_company.employee_payments.pending_approval.includes(:user, :gig).order(created_at: :desc).limit(3) rescue []
-            pending_gp_list = GigPayment.joins(:gig).where(gigs: { company_id: current_company.id }).pending_approval.includes(:gig).order(created_at: :desc).limit(2) rescue []
+            pending_ep_list = layout_badges[:pending_employee_payments].to_i > 0 ? (current_company.employee_payments.pending_approval.includes(:user, :gig).order(created_at: :desc).limit(3) rescue []) : []
+            pending_gp_list = layout_badges[:pending_gig_payments].to_i > 0 ? (GigPayment.without_receipt_image.joins(:gig).where(gigs: { company_id: current_company.id }).pending_approval.includes(:gig).order(created_at: :desc).limit(2) rescue []) : []
           %>
           <% if pending_ep_list.any? || pending_gp_list.any? %>
             <div class="gigai-pending-section-title">
@@ -262,7 +262,9 @@
           <% end %>
 
           <%
-            recent_followups = GeminiService.new(company: current_company, user: current_user).recent_post_gig_audits rescue []
+            recent_followups = Rails.cache.fetch("copilot/post_gig_audits/c_#{current_company.id}", expires_in: 3.minutes) do
+              GeminiService.new(company: current_company, user: current_user).recent_post_gig_audits rescue []
+            end
           %>
           <% if recent_followups.any? %>
             <% first_f = recent_followups.first %>
