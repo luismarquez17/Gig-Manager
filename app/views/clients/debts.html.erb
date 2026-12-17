@@ -140,6 +140,10 @@
                   <span>💰</span> Apartado &amp; Abonar
                 <% end %>
 
+                <%= link_to debt_client_path(client, open_reconcile: 1), title: "Ver por qué no concuerda el saldo con la realidad y cuadrar la cuenta", style: "background: rgba(99, 102, 241, 0.14); color: #6366f1; border: 1px solid rgba(99, 102, 241, 0.4); padding: 8px 14px; border-radius: 8px; font-size: 0.85em; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;" do %>
+                  <span>⚖️</span> Cuadrar Cuenta
+                <% end %>
+
                 <% if client.debt_whatsapp_url.present? %>
                   <%= link_to client.debt_whatsapp_url, target: "_blank", title: "Enviar recordatorio de cobro por WhatsApp", style: "background: #25d366; color: white; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 0.85em; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 6px rgba(37, 211, 102, 0.2);" do %>
                     <svg viewBox="0 0 24 24" width="15" height="15" style="fill: white; flex-shrink: 0;" xmlns="http://www.w3.org/2000/svg">
@@ -226,9 +230,6 @@
                       </td>
                       <td style="padding: 12px; text-align: center;">
                         <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
-                          <%= link_to debt_client_path(client, reconcile_gig_id: gig.id), title: "Ajustar monto o registrar abono/descuento auditado para cuadrar este show", style: "background: rgba(99, 102, 241, 0.14); color: #6366f1; border: 1px solid rgba(99, 102, 241, 0.4); padding: 6px 11px; border-radius: 6px; font-size: 0.8em; font-weight: 800; text-decoration: none;" do %>
-                            ⚖️ Cuadrar
-                          <% end %>
                           <%= link_to new_gig_gig_payment_path(gig), class: "btn-main btn-success-custom", style: "padding: 6px 12px; border-radius: 6px; font-size: 0.8em; font-weight: 700; text-decoration: none;" do %>
                             💵 Registrar Pago
                           <% end %>

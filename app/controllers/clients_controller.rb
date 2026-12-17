@@ -112,7 +112,112 @@ class ClientsController < ApplicationController
       auditable_type: 'Gig',
       auditable_id: @unpaid_gigs.map(&:id)
     ).recent_first.group_by(&:auditable_id)
+    @future_unpaid_gigs = @all_gigs.select { |g| (g.date.blank? || g.date >= Date.today) && g.remaining_amount.to_f > 0 }
     @rate_info = (current_company&.exchange_rate_details rescue nil) || (ExchangeRateService.today_rate_info rescue nil)
+  end
+
+  def reconcile_account
+    @client = current_company.clients.find(params[:id])
+    gig = @client.gigs.find(params[:gig_id])
+    real_debt_raw = params[:real_debt_amount].to_s.tr(',', '.').strip
+    reason = params[:reason].to_s.strip
+    reference_number = params[:reference_number].presence
+
+    if real_debt_raw.blank?
+      redirect_to debt_client_path(@client), alert: "⚠️ Debes ingresar el saldo real que debe el cliente."
+      return
+    end
+
+    if reason.length < 4
+      redirect_to debt_client_path(@client), alert: "⚠️ Debes escribir un motivo claro (mínimo 4 caracteres) para la auditoría."
+      return
+    end
+
+    target_real_debt = real_debt_raw.to_f.round(2)
+    if target_real_debt < 0
+      redirect_to debt_client_path(@client), alert: "⚠️ El saldo real no puede ser negativo."
+      return
+    end
+
+    current_app_debt = @client.total_debt.round(2)
+    diff = (target_real_debt - current_app_debt).round(2)
+
+    if diff.abs < 0.01
+      redirect_to debt_client_path(@client), notice: "ℹ️ La deuda de la app ($#{sprintf('%.2f', current_app_debt)}) ya coincide exactamente con el saldo real."
+      return
+    end
+
+    if diff > 0 || params[:negative_mode] == 'adjust_agreed'
+      old_amount = gig.amount.to_f.round(2)
+      new_amount = (old_amount + diff).round(2)
+      if new_amount < 0
+        redirect_to debt_client_path(@client), alert: "⚠️ No se puede restar $#{sprintf('%.2f', diff.abs)} a un show cuyo monto acordado es $#{sprintf('%.2f', old_amount)}. Elige otro show o registra un abono."
+        return
+      end
+
+      ActiveRecord::Base.transaction do
+        timestamp = Time.current.strftime("%d/%m/%Y %I:%M %p")
+        diff_str = "#{diff >= 0 ? '+$' : '-$'}#{sprintf('%.2f', diff.abs)}"
+        ref_str = reference_number.present? ? " | Ref/Soporte: #{reference_number}" : ""
+        note = "Cuadre de Cuenta (#{timestamp} por #{current_user.display_name}): Saldo real $#{sprintf('%.2f', target_real_debt)} vs App $#{sprintf('%.2f', current_app_debt)} [#{diff_str}] aplicado al show — Motivo: #{reason}#{ref_str}"
+
+        gig.amount = new_amount
+        gig.details = gig.details.present? ? "#{gig.details}\n• #{note}" : "• #{note}"
+        gig.save!
+
+        FinancialAuditLog.create!(
+          company: current_company,
+          user: current_user,
+          action: 'updated',
+          auditable_type: 'Gig',
+          auditable_id: gig.id,
+          amount: new_amount,
+          reason: "#{reason}#{ref_str}",
+          metadata: {
+            source: 'client_account_reconciliation',
+            app_debt_before: current_app_debt,
+            target_real_debt: target_real_debt,
+            old_gig_amount: old_amount,
+            new_gig_amount: new_amount,
+            diff: diff,
+            client_id: @client.id,
+            client_name: @client.name
+          }
+        )
+      end
+
+      redirect_to debt_client_path(@client), notice: "⚖️ Cuenta cuadrada a $#{sprintf('%.2f', target_real_debt)} USD (diferencia de #{diff >= 0 ? '+' : '-'}$#{sprintf('%.2f', diff.abs)} aplicada al show del #{gig.date&.strftime('%d/%m/%Y') || "##{gig.id}"} y registrada en Auditoría)."
+    else
+      # diff < 0: registrar abono / descuento en el show seleccionado (o en cascada si supera un solo show)
+      abs_diff = diff.abs.round(2)
+      pending_on_gig = gig.remaining_amount.to_f.round(2)
+      if abs_diff > (pending_on_gig + 0.01)
+        redirect_to debt_client_path(@client), alert: "⚠️ La diferencia ($#{sprintf('%.2f', abs_diff)}) supera el saldo pendiente de ese show ($#{sprintf('%.2f', pending_on_gig)}). Selecciona 'Bajar monto acordado' o aplica el abono en cascada."
+        return
+      end
+
+      payment_method = params[:payment_method].presence || 'cash'
+      date_paid = params[:date_paid].present? ? (Date.parse(params[:date_paid]) rescue Date.today) : Date.today
+      payment = gig.gig_payments.new(
+        amount: abs_diff,
+        currency: gig.currency.presence || 'USD',
+        date_paid: date_paid,
+        payment_method: payment_method,
+        reference_number: reference_number,
+        notes: "[Cuadre de Cuenta] #{reason}",
+        status: 'approved',
+        approved_at: Time.current,
+        approved_by: current_user,
+        audit_reason: "Cuadre de Cuenta (#{current_user.display_name}): Saldo real $#{sprintf('%.2f', target_real_debt)} vs App $#{sprintf('%.2f', current_app_debt)} — #{reason}"
+      )
+      payment.receipt_image = params[:receipt_image] if params[:receipt_image].present?
+      payment.save!
+
+      redirect_to debt_client_path(@client), notice: "✅ Cuenta cuadrada a $#{sprintf('%.2f', target_real_debt)} USD: Se registró abono/descuento de $#{sprintf('%.2f', abs_diff)} en el show del #{gig.date&.strftime('%d/%m/%Y') || "##{gig.id}"} (Folio #{payment.receipt_display_number})."
+    end
+  rescue StandardError => e
+    Rails.logger.error("[ClientsController#reconcile_account] Error: #{e.message}")
+    redirect_to debt_client_path(@client), alert: "⚠️ No se pudo cuadrar la cuenta: #{e.message}"
   end
 
   def reconcile_gig
