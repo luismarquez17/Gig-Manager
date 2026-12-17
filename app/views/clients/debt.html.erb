@@ -799,9 +799,9 @@
   <% if params[:reconcile_gig_id].present? %>
     <% target_reconcile_gig = @unpaid_gigs.find { |g| g.id == params[:reconcile_gig_id].to_i } %>
     <% if target_reconcile_gig %>
-      document.addEventListener('DOMContentLoaded', function() {
+      (function() {
         openReconcileGigModal(<%= target_reconcile_gig.id %>, '<%= j(target_reconcile_gig.date&.strftime('%d/%m/%Y') || 'Sin fecha') %>', '<%= j(target_reconcile_gig.location.presence || "Evento ##{target_reconcile_gig.id}") %>', <%= target_reconcile_gig.amount.to_f.round(2) %>, <%= target_reconcile_gig.total_received.to_f.round(2) %>, <%= target_reconcile_gig.remaining_amount.to_f.round(2) %>);
-      });
+      })();
     <% end %>
   <% end %>
 </script>
