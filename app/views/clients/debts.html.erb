@@ -226,6 +226,9 @@
                       </td>
                       <td style="padding: 12px; text-align: center;">
                         <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+                          <%= link_to debt_client_path(client, reconcile_gig_id: gig.id), title: "Ajustar monto o registrar abono/descuento auditado para cuadrar este show", style: "background: rgba(99, 102, 241, 0.14); color: #6366f1; border: 1px solid rgba(99, 102, 241, 0.4); padding: 6px 11px; border-radius: 6px; font-size: 0.8em; font-weight: 800; text-decoration: none;" do %>
+                            ⚖️ Cuadrar
+                          <% end %>
                           <%= link_to new_gig_gig_payment_path(gig), class: "btn-main btn-success-custom", style: "padding: 6px 12px; border-radius: 6px; font-size: 0.8em; font-weight: 700; text-decoration: none;" do %>
                             💵 Registrar Pago
                           <% end %>
