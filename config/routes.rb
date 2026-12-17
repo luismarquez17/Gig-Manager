@@ -106,6 +106,7 @@ Rails.application.routes.draw do
     member do
       get  :debt
       post :record_debt_payment
+      post :reconcile_gig
     end
   end
   resources :gig_payments, only: [:index, :edit, :update, :destroy] do

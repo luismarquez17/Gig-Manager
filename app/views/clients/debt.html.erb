@@ -424,6 +424,52 @@
 
   <% end %>
 
+  <%# --- OPCIÓN 3: DETECTOR DE POR QUÉ NO CUADRA EL SALDO --- %>
+  <%
+    payments_without_proof = @unpaid_gigs.flat_map { |g| g.gig_payments.select { |p| p.approved? && p.reference_number.blank? && !p.has_receipt? } }
+  %>
+  <% if @pending_approval_payments.any? || payments_without_proof.any? %>
+    <div class="custom-card" style="padding: 18px 22px; margin-bottom: 24px; border-radius: 16px; border: 1.5px solid rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.06);">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px;">
+        <h3 style="margin: 0; font-size: 1.05em; font-weight: 800; color: #f59e0b; display: flex; align-items: center; gap: 8px;">
+          <span>🔍</span> Detector de Cuadre: ¿Por qué puede variar este saldo?
+        </h3>
+      </div>
+
+      <% if @pending_approval_payments.any? %>
+        <div style="margin-bottom: <%= payments_without_proof.any? ? '12px' : '0' %>;">
+          <div style="font-size: 0.88em; color: var(--text-main); font-weight: 700; margin-bottom: 8px;">
+            ⏳ Hay <strong style="color: #f59e0b;">$<%= number_with_precision(@pending_approval_payments.sum(&:amount), precision: 2) %> USD</strong> en <strong><%= @pending_approval_payments.size %></strong> pago(s) reportado(s) <strong>pendiente(s) de aprobación</strong> que todavía no se descuentan de la deuda:
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <% @pending_approval_payments.each do |pp| %>
+              <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <div style="font-size: 0.85em; color: var(--text-main);">
+                  <strong>$<%= number_with_precision(pp.amount, precision: 2) %></strong>
+                  · <%= pp.payment_method_label %>
+                  <% if pp.reference_number.present? %>(Ref: <%= pp.reference_number %>)<% end %>
+                  · Show: <strong><%= pp.gig.location.presence || pp.gig.date&.strftime('%d/%m/%Y') %></strong>
+                  <span style="color: var(--text-muted);">(<%= (pp.date_paid || pp.created_at).strftime('%d/%m/%Y') %>)</span>
+                </div>
+                <%= button_to approve_gig_payment_path(pp), method: :post,
+                      data: { turbo_confirm: "¿Aprobar este abono de $#{number_with_precision(pp.amount, precision: 2)} y descontarlo de la deuda?" },
+                      style: "background: #10b981; color: white; border: none; padding: 6px 12px; border-radius: 8px; font-size: 0.8em; font-weight: 800; cursor: pointer;" do %>
+                  ✅ Aprobar ahora
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <% if payments_without_proof.any? %>
+        <div style="font-size: 0.84em; color: var(--text-muted); font-weight: 600;">
+          ⚠️ <strong><%= payments_without_proof.size %></strong> abono(s) ya aprobado(s) en shows abiertos no tienen número de referencia ni foto de comprobante adjunta (marcados con <em>"⚠️ Sin soporte"</em> abajo).
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
   <%# --- TABLA DE DESGLOSE DE TODOS LOS SHOWS PENDIENTES --- %>
   <div class="custom-card" style="padding: 24px; margin-bottom: 30px; border-radius: 16px;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
@@ -466,7 +512,22 @@
                   </div>
                 </td>
                 <td style="padding: 12px; font-weight: 600; color: var(--text-heading);">
-                  📍 <%= gig.location.presence || "Evento sin nombrar" %>
+                  <div>📍 <%= gig.location.presence || "Evento sin nombrar" %></div>
+                  <%
+                    approved_payments = gig.gig_payments.select(&:approved?)
+                    has_unverified_payment = approved_payments.any? { |p| p.reference_number.blank? && !p.has_receipt? }
+                    gig_audits = (@gig_audit_logs_by_gig_id || {})[gig.id] || []
+                  %>
+                  <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px;">
+                    <% if approved_payments.any? && !has_unverified_payment %>
+                      <span style="background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); padding: 1px 6px; border-radius: 5px; font-size: 0.72em; font-weight: 700;">✅ Con soporte</span>
+                    <% elsif has_unverified_payment %>
+                      <span style="background: rgba(245, 158, 11, 0.12); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); padding: 1px 6px; border-radius: 5px; font-size: 0.72em; font-weight: 700;">⚠️ Sin soporte</span>
+                    <% end %>
+                    <% if gig_audits.any? %>
+                      <span title="<%= gig_audits.first.reason %>" style="background: rgba(99, 102, 241, 0.12); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3); padding: 1px 6px; border-radius: 5px; font-size: 0.72em; font-weight: 700;">⚖️ Ajustado (<%= gig_audits.size %>)</span>
+                    <% end %>
+                  </div>
                 </td>
                 <td style="padding: 12px; text-align: right; color: var(--text-muted); font-weight: 600;">
                   $ <%= number_with_precision(gig.amount, precision: 2) %>
@@ -479,6 +540,12 @@
                 </td>
                 <td style="padding: 12px; text-align: center;">
                   <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+                    <button type="button"
+                            onclick="openReconcileGigModal(<%= gig.id %>, '<%= j(gig.date&.strftime('%d/%m/%Y') || 'Sin fecha') %>', '<%= j(gig.location.presence || "Evento ##{gig.id}") %>', <%= gig.amount.to_f.round(2) %>, <%= gig.total_received.to_f.round(2) %>, <%= gig.remaining_amount.to_f.round(2) %>)"
+                            title="Ajustar monto acordado o registrar abono/descuento auditado para cuadrar este show"
+                            style="background: rgba(99, 102, 241, 0.12); color: #6366f1; border: 1px solid rgba(99, 102, 241, 0.35); padding: 5px 10px; border-radius: 6px; font-size: 0.8em; font-weight: 800; cursor: pointer;">
+                      ⚖️ Cuadrar
+                    </button>
                     <%= link_to new_gig_gig_payment_path(gig), title: "Abonar específicamente solo a este show", style: "background: var(--bg-card-subtle); color: var(--color-primary); border: 1px solid var(--border-color); padding: 5px 10px; border-radius: 6px; font-size: 0.8em; font-weight: 700; text-decoration: none;" do %>
                       💵 Solo este Show
                     <% end %>
@@ -687,4 +754,116 @@
       document.getElementById('calc-toggle-text').textContent = 'Calculadora VES / USD';
     }
   }
+
+  function openReconcileGigModal(gigId, gigDate, gigLocation, agreedAmt, paidAmt, pendingAmt) {
+    const modal = document.getElementById('reconcile-gig-modal');
+    if (!modal) return;
+    document.getElementById('reconcile_gig_id').value = gigId;
+    document.getElementById('reconcile-modal-subtitle').textContent = `${gigLocation} (${gigDate}) — Acordado: $${agreedAmt.toFixed(2)} | Abonado: $${paidAmt.toFixed(2)} | Pendiente: $${pendingAmt.toFixed(2)}`;
+    document.getElementById('reconcile_new_amount').value = agreedAmt.toFixed(2);
+    document.getElementById('reconcile_payment_amount').value = pendingAmt.toFixed(2);
+    document.getElementById('reconcile_payment_amount').max = pendingAmt.toFixed(2);
+    switchReconcileTab('adjust_agreed');
+    modal.style.display = 'flex';
+  }
+
+  function closeReconcileGigModal() {
+    const modal = document.getElementById('reconcile-gig-modal');
+    if (modal) modal.style.display = 'none';
+  }
+
+  function switchReconcileTab(mode) {
+    document.getElementById('reconcile_type_input').value = mode;
+    const agreedFields = document.getElementById('reconcile-agreed-fields');
+    const paymentFields = document.getElementById('reconcile-payment-fields');
+    const btnAgreed = document.getElementById('tab-reconcile-agreed');
+    const btnPayment = document.getElementById('tab-reconcile-payment');
+
+    if (mode === 'adjust_agreed') {
+      agreedFields.style.display = 'block';
+      paymentFields.style.display = 'none';
+      btnAgreed.style.background = '#4f46e5';
+      btnAgreed.style.color = '#ffffff';
+      btnPayment.style.background = 'var(--bg-card-subtle)';
+      btnPayment.style.color = 'var(--text-muted)';
+    } else {
+      agreedFields.style.display = 'none';
+      paymentFields.style.display = 'block';
+      btnPayment.style.background = '#10b981';
+      btnPayment.style.color = '#ffffff';
+      btnAgreed.style.background = 'var(--bg-card-subtle)';
+      btnAgreed.style.color = 'var(--text-muted)';
+    }
+  }
 </script>
+
+<%# --- MODAL DE CUADRE / AJUSTE AUDITADO POR SHOW (OPCIÓN 1) --- %>
+<div id="reconcile-gig-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(5px); z-index: 9999; align-items: center; justify-content: center; padding: 16px; overflow-y: auto;" onclick="closeReconcileGigModal()">
+  <div style="width: 100%; max-width: 520px; background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 18px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4); overflow: hidden;" onclick="event.stopPropagation();">
+    <div style="padding: 18px 22px; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+      <div>
+        <h3 style="margin: 0; font-size: 1.15em; font-weight: 800;">⚖️ Cuadrar / Ajustar Saldo del Show</h3>
+        <p id="reconcile-modal-subtitle" style="margin: 4px 0 0 0; font-size: 0.8em; color: #94a3b8;"></p>
+      </div>
+      <button type="button" onclick="closeReconcileGigModal()" style="background: rgba(255,255,255,0.12); color: white; border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-weight: 800;">✕</button>
+    </div>
+
+    <%= form_with url: reconcile_gig_client_path(@client), method: :post, local: true, multipart: true, style: "padding: 20px 22px; display: flex; flex-direction: column; gap: 14px;" do |f| %>
+      <%= hidden_field_tag :gig_id, "", id: "reconcile_gig_id" %>
+      <%= hidden_field_tag :reconcile_type, "adjust_agreed", id: "reconcile_type_input" %>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <button type="button" id="tab-reconcile-agreed" onclick="switchReconcileTab('adjust_agreed')" style="padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border-color); font-size: 0.82em; font-weight: 800; cursor: pointer;">
+          ✏️ Ajustar Monto Acordado
+        </button>
+        <button type="button" id="tab-reconcile-payment" onclick="switchReconcileTab('record_adjustment_payment')" style="padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border-color); font-size: 0.82em; font-weight: 800; cursor: pointer;">
+          💵 Registrar Abono / Descuento
+        </button>
+      </div>
+
+      <div id="reconcile-agreed-fields">
+        <label style="display: block; font-size: 0.84em; font-weight: 700; color: var(--text-main); margin-bottom: 5px;">Nuevo Monto Acordado del Show (USD)</label>
+        <%= number_field_tag :new_amount, nil, step: "0.01", min: "0", id: "reconcile_new_amount", style: "width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-main); font-weight: 800; box-sizing: border-box;" %>
+        <small style="display: block; color: var(--text-muted); font-size: 0.78em; margin-top: 4px;">El saldo restante se recalculará automáticamente (Nuevo Acordado − Abonado) y quedará en Auditoría Contable.</small>
+      </div>
+
+      <div id="reconcile-payment-fields" style="display: none;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+          <div>
+            <label style="display: block; font-size: 0.82em; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Monto Abono / Descuento ($)</label>
+            <%= number_field_tag :payment_amount, nil, step: "0.01", min: "0.01", id: "reconcile_payment_amount", style: "width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-main); font-weight: 800; box-sizing: border-box;" %>
+          </div>
+          <div>
+            <label style="display: block; font-size: 0.82em; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Método</label>
+            <%= select_tag :payment_method, options_for_select([['Efectivo USD', 'cash'], ['Zelle', 'zelle'], ['Transferencia / Pago Móvil', 'pago_movil'], ['Binance / USDT', 'binance'], ['Descuento / Ajuste Acordado', 'discount']]), style: "width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-main); box-sizing: border-box;" %>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div>
+            <label style="display: block; font-size: 0.82em; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Fecha</label>
+            <%= date_field_tag :date_paid, Date.today, style: "width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-main); box-sizing: border-box;" %>
+          </div>
+          <div>
+            <label style="display: block; font-size: 0.82em; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Foto Comprobante (opcional)</label>
+            <%= file_field_tag :receipt_image, accept: "image/*", style: "width: 100%; font-size: 0.78em; color: var(--text-muted);" %>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label style="display: block; font-size: 0.84em; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Referencia / Soporte (opcional)</label>
+        <%= text_field_tag :reference_number, nil, placeholder: "Ej: Ref #48219 o Acuerdo WhatsApp", style: "width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-main); box-sizing: border-box;" %>
+      </div>
+
+      <div>
+        <label style="display: block; font-size: 0.84em; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Motivo del Cuadre (Obligatorio para Auditoría) *</label>
+        <%= text_area_tag :reason, nil, required: true, minlength: 4, rows: 2, placeholder: "Ej: Se descontaron $50 acordados por retraso / Cliente pagó en efectivo el día del evento...", style: "width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-main); box-sizing: border-box;" %>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 6px; border-top: 1px solid var(--border-color);">
+        <button type="button" onclick="closeReconcileGigModal()" style="background: var(--bg-card-subtle); color: var(--text-muted); border: 1px solid var(--border-color); padding: 9px 16px; border-radius: 10px; font-weight: 700; cursor: pointer;">Cancelar</button>
+        <%= f.submit "Guardar Cuadre Auditado", class: "btn-main btn-primary-custom", style: "border: none; padding: 9px 18px; border-radius: 10px; font-weight: 800; cursor: pointer;" %>
+      </div>
+    <% end %>
+  </div>
+</div>

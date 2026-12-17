@@ -122,6 +122,12 @@
             </div>
 
             <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+              <% pending_amt = (@pending_payments_by_client || {})[client.id].to_f %>
+              <% if pending_amt > 0 %>
+                <span style="background: rgba(245, 158, 11, 0.14); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.4); padding: 4px 10px; border-radius: 99px; font-size: 0.78em; font-weight: 800;" title="Este cliente tiene abonos reportados pendientes por aprobar que aún no se restan de su deuda">
+                  ⏳ $<%= number_with_precision(pending_amt, precision: 2) %> por aprobar
+                </span>
+              <% end %>
               <div style="text-align: right;">
                 <span style="font-size: 0.75em; color: #ef4444; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; display: block;">Deuda Total</span>
                 <span style="font-size: 1.4em; font-weight: 800; color: #ef4444;">

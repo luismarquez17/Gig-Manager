@@ -75,6 +75,12 @@ class ClientsController < ApplicationController
     end
 
     @clients_with_debt = @clients_with_debt.sort_by { |c| -c.total_debt }
+
+    @pending_payments_by_client = GigPayment.joins(:gig)
+                                            .where(gigs: { company_id: current_company.id })
+                                            .pending_approval
+                                            .group('gigs.client_id')
+                                            .sum(:amount)
   end
 
   def new
@@ -96,7 +102,121 @@ class ClientsController < ApplicationController
                                  .approved
                                  .order(date_paid: :desc, created_at: :desc)
                                  .limit(10)
+    @pending_approval_payments = GigPayment.joins(:gig)
+                                           .where(gigs: { client_id: @client.id, company_id: current_company.id })
+                                           .pending_approval
+                                           .includes(:gig)
+                                           .order(created_at: :desc)
+    @gig_audit_logs_by_gig_id = FinancialAuditLog.where(
+      company_id: current_company.id,
+      auditable_type: 'Gig',
+      auditable_id: @unpaid_gigs.map(&:id)
+    ).recent_first.group_by(&:auditable_id)
     @rate_info = (current_company&.exchange_rate_details rescue nil) || (ExchangeRateService.today_rate_info rescue nil)
+  end
+
+  def reconcile_gig
+    @client = current_company.clients.find(params[:id])
+    gig = @client.gigs.find(params[:gig_id])
+    reconcile_type = params[:reconcile_type].to_s
+    reason = params[:reason].to_s.strip
+    reference_number = params[:reference_number].presence
+
+    if reason.length < 4
+      redirect_to debt_client_path(@client), alert: "⚠️ Debes indicar un motivo claro (mínimo 4 caracteres) para dejar respaldo en la auditoría."
+      return
+    end
+
+    if reconcile_type == 'adjust_agreed'
+      new_amount_raw = params[:new_amount].to_s.tr(',', '.').strip
+      if new_amount_raw.blank?
+        redirect_to debt_client_path(@client), alert: "⚠️ Debes ingresar el nuevo monto acordado para el show."
+        return
+      end
+
+      new_amount = new_amount_raw.to_f.round(2)
+      if new_amount < 0
+        redirect_to debt_client_path(@client), alert: "⚠️ El monto acordado no puede ser negativo."
+        return
+      end
+
+      old_amount = gig.amount.to_f.round(2)
+      if (new_amount - old_amount).abs < 0.01
+        redirect_to debt_client_path(@client), alert: "ℹ️ El monto ingresado es igual al monto actual del show."
+        return
+      end
+
+      ActiveRecord::Base.transaction do
+        timestamp = Time.current.strftime("%d/%m/%Y %I:%M %p")
+        diff = new_amount - old_amount
+        diff_str = "#{diff >= 0 ? '+$' : '-$'}#{sprintf('%.2f', diff.abs)}"
+        ref_str = reference_number.present? ? " | Ref/Soporte: #{reference_number}" : ""
+        note = "Cuadre en Deudores (#{timestamp} por #{current_user.display_name}): De $#{sprintf('%.2f', old_amount)} a $#{sprintf('%.2f', new_amount)} [#{diff_str}] — Motivo: #{reason}#{ref_str}"
+
+        gig.amount = new_amount
+        gig.details = gig.details.present? ? "#{gig.details}\n• #{note}" : "• #{note}"
+        gig.save!
+
+        FinancialAuditLog.create!(
+          company: current_company,
+          user: current_user,
+          action: 'updated',
+          auditable_type: 'Gig',
+          auditable_id: gig.id,
+          amount: new_amount,
+          reason: "#{reason}#{ref_str}",
+          metadata: {
+            source: 'debtors_reconciliation',
+            old_amount: old_amount,
+            new_amount: new_amount,
+            diff: diff.round(2),
+            client_id: @client.id,
+            client_name: @client.name
+          }
+        )
+      end
+
+      redirect_to debt_client_path(@client), notice: "⚖️ Cuadre aplicado al show del #{gig.date&.strftime('%d/%m/%Y') || "##{gig.id}"}: Monto acordado actualizado a $#{sprintf('%.2f', new_amount)} USD (registrado en Auditoría)."
+    elsif reconcile_type == 'record_adjustment_payment'
+      adj_amount = params[:payment_amount].to_s.tr(',', '.').strip.to_f.round(2)
+      pending_now = gig.remaining_amount.to_f.round(2)
+
+      if adj_amount <= 0
+        redirect_to debt_client_path(@client), alert: "⚠️ El monto del abono/descuento debe ser mayor a $0.00."
+        return
+      end
+
+      if adj_amount > (pending_now + 0.01)
+        redirect_to debt_client_path(@client), alert: "⚠️ El monto ($#{sprintf('%.2f', adj_amount)}) supera el saldo pendiente de ese show ($#{sprintf('%.2f', pending_now)})."
+        return
+      end
+
+      payment_method = params[:payment_method].presence || 'cash'
+      date_paid = params[:date_paid].present? ? (Date.parse(params[:date_paid]) rescue Date.today) : Date.today
+      receipt_image = params[:receipt_image]
+
+      payment = gig.gig_payments.new(
+        amount: adj_amount,
+        currency: gig.currency.presence || 'USD',
+        date_paid: date_paid,
+        payment_method: payment_method,
+        reference_number: reference_number,
+        notes: "[Cuadre en Deudores] #{reason}",
+        status: 'approved',
+        approved_at: Time.current,
+        approved_by: current_user,
+        audit_reason: "Cuadre individual de show por #{current_user.display_name}: #{reason}"
+      )
+      payment.receipt_image = receipt_image if receipt_image.present?
+      payment.save!
+
+      redirect_to debt_client_path(@client), notice: "✅ Cuadre registrado en el show del #{gig.date&.strftime('%d/%m/%Y') || "##{gig.id}"}: Abono de $#{sprintf('%.2f', adj_amount)} USD (Folio #{payment.receipt_display_number})."
+    else
+      redirect_to debt_client_path(@client), alert: "⚠️ Tipo de cuadre no reconocido."
+    end
+  rescue StandardError => e
+    Rails.logger.error("[ClientsController#reconcile_gig] Error: #{e.message}")
+    redirect_to debt_client_path(@client), alert: "⚠️ No se pudo aplicar el cuadre: #{e.message}"
   end
 
   def record_debt_payment
