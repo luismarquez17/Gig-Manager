@@ -171,9 +171,11 @@ class ClientsController < ApplicationController
           action: 'updated',
           auditable_type: 'Gig',
           auditable_id: gig.id,
-          amount: new_amount,
+          amount_before: old_amount,
+          amount_after: new_amount,
+          currency: gig.currency.presence || 'USD',
           reason: "#{reason}#{ref_str}",
-          metadata: {
+          details: {
             source: 'client_account_reconciliation',
             app_debt_before: current_app_debt,
             target_real_debt: target_real_debt,
@@ -182,7 +184,8 @@ class ClientsController < ApplicationController
             diff: diff,
             client_id: @client.id,
             client_name: @client.name
-          }
+          },
+          ip_address: request.remote_ip
         )
       end
 
