@@ -42,6 +42,8 @@
           doc.setAttribute('data-accent', cfg.accent || (isGeroCompany ? 'gold' : 'sapphire'));
           doc.setAttribute('data-density', cfg.density || 'normal');
           doc.setAttribute('data-radius', cfg.radius || 'smooth');
+          doc.setAttribute('data-christmas', cfg.christmas !== false ? 'true' : 'false');
+          doc.setAttribute('data-snow', cfg.snow !== false ? 'true' : 'false');
         } catch (e) {}
       })();
     </script>
@@ -52,6 +54,7 @@
     is_gero_company = user_signed_in? && current_company.present? && (current_company.name.to_s.downcase.include?('gero') || current_company.slug.to_s.downcase.include?('gero'))
   %>
   <body class="<%= 'is-gero-company' if is_gero_company %>" style="margin: 0; padding: 0;">
+    <div class="christmas-top-ribbon" aria-hidden="true"></div>
 
     <%= render 'layouts/shared/mobile_topbar' %>
 
@@ -73,5 +76,6 @@
     <%= render 'layouts/shared/copilot_widget' %>
     <%= render 'layouts/shared/global_modals' %>
     <%= render 'layouts/shared/guided_tour' %>
+    <%= render 'shared/christmas_snow' %>
   </body>
 </html>

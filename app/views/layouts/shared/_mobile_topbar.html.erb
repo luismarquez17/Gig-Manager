@@ -9,19 +9,26 @@
     <div class="topbar-brand">
       <%# Mobile Default Brand %>
       <div class="brand-default-view">
-        <img src="/icons/logo.svg" alt="GigManager" style="width: 28px; height: 28px; border-radius: 8px; margin-right: 8px; flex-shrink: 0;" />
+        <span class="christmas-logo-wrap" style="position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-right: 8px;">
+          <img src="/icons/logo.svg" alt="GigManager" style="width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0; display: block;" />
+          <%= render 'shared/christmas_hat', size: 'sm' %>
+        </span>
         <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Gig Manager</span>
+        <span class="christmas-mobile-icon" aria-hidden="true">🎄</span>
       </div>
 
       <%# Mobile Gero VIP Co-Brand %>
       <div class="brand-gerovip-view" style="display: flex; align-items: center; gap: 6px; min-width: 0; width: 100%;">
         <div style="display: flex; align-items: center; gap: 3px; flex-shrink: 0; background: rgba(0,0,0,0.22); padding: 2px 5px; border-radius: 8px; border: 1px solid rgba(212,175,55,0.35);">
-          <img src="/icons/logo.svg" alt="GigManager" style="width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0;" />
+          <span class="christmas-logo-wrap" style="position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <img src="/icons/logo.svg" alt="GigManager" style="width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0; display: block;" />
+            <%= render 'shared/christmas_hat', size: 'sm' %>
+          </span>
           <span style="font-weight: 900; color: #d4af37; font-size: 0.85rem; line-height: 1; flex-shrink: 0;">+</span>
           <img src="/icons/gerovip_logo.png" alt="Gero Producciones" style="width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 2px 5px rgba(212,175,55,0.45));" />
         </div>
         <div style="display: flex; flex-direction: column; text-align: left; line-height: 1.15; min-width: 0; overflow: hidden;">
-          <span style="color: white; font-weight: 800; font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Gig Manager</span>
+          <span style="color: white; font-weight: 800; font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Gig Manager <span class="christmas-mobile-icon" aria-hidden="true">🎄</span></span>
           <span style="color: #ffd700; font-weight: 700; font-size: 0.68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">+ Gero Producciones <span style="font-size: 0.6rem; opacity: 0.9; color: #fef08a;">(VIP)</span></span>
         </div>
       </div>

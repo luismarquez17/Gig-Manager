@@ -178,7 +178,37 @@
 
     </div>
 
-    <%# ── SECCIÓN 4: EFECTOS DE SONIDO ── %>
+    <%# ── SECCIÓN 4: TEMA NAVIDEÑO & NIEVE ── %>
+    <div style="background: linear-gradient(135deg, rgba(220, 38, 38, 0.06), rgba(22, 163, 74, 0.06)); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 16px; padding: 14px 18px; margin-bottom: 14px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 1.3rem;">❄️</span>
+          <div>
+            <div style="font-weight: 700; font-size: 0.88rem; color: var(--text-heading, #0f172a);">Nieve en Pantalla (Navidad)</div>
+            <div style="font-size: 0.76rem; color: var(--text-muted, #64748b);">Puedes quitar la nieve sin perder el estilo navideño</div>
+          </div>
+        </div>
+        <label style="position: relative; display: inline-block; width: 44px; height: 24px; margin: 0; cursor: pointer; flex-shrink: 0;">
+          <input type="checkbox" id="theme-snow-toggle" onchange="toggleCustomizerSnow(this.checked)" style="opacity: 0; width: 0; height: 0;">
+          <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .3s; border-radius: 24px;" id="theme-snow-slider"></span>
+        </label>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px dashed rgba(148, 163, 184, 0.3);">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 1.2rem;">🎄</span>
+          <div>
+            <div style="font-weight: 700; font-size: 0.84rem; color: var(--text-heading, #0f172a);">Decoración Navideña</div>
+            <div style="font-size: 0.74rem; color: var(--text-muted, #64748b);">Detalles festivos sencillos en la barra y cabecera</div>
+          </div>
+        </div>
+        <label style="position: relative; display: inline-block; width: 44px; height: 24px; margin: 0; cursor: pointer; flex-shrink: 0;">
+          <input type="checkbox" id="theme-christmas-toggle" onchange="toggleCustomizerChristmas(this.checked)" style="opacity: 0; width: 0; height: 0;">
+          <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .3s; border-radius: 24px;" id="theme-christmas-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <%# ── SECCIÓN 5: EFECTOS DE SONIDO ── %>
     <div style="background: var(--bg-card-subtle, #f8fafc); border: 1px solid var(--border-color, #e2e8f0); border-radius: 16px; padding: 14px 18px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
       <div style="display: flex; align-items: center; gap: 10px;">
         <span style="font-size: 1.3rem;">🔊</span>
@@ -218,7 +248,9 @@
     accent: 'sapphire',
     density: 'normal',
     radius: 'smooth',
-    sound: true
+    sound: true,
+    snow: true,
+    christmas: true
   };
 
   function getSavedThemeConfig() {
@@ -255,6 +287,15 @@
 
     // Aplicar Radio
     doc.setAttribute('data-radius', cfg.radius || 'smooth');
+
+    // Aplicar Tema Navideño y Nieve
+    var christmasEnabled = cfg.christmas !== false;
+    var snowEnabled = cfg.snow !== false;
+    doc.setAttribute('data-christmas', christmasEnabled ? 'true' : 'false');
+    doc.setAttribute('data-snow', snowEnabled ? 'true' : 'false');
+    if (window.GigChristmasSnow && typeof window.GigChristmasSnow.setEnabled === 'function') {
+      window.GigChristmasSnow.setEnabled(snowEnabled);
+    }
 
     // Sincronizar UI de modal si está abierto
     syncModalControls(cfg);
@@ -314,6 +355,20 @@
     cfg.sound = enabled;
     saveThemeConfig(cfg);
     syncSoundToggleUI(enabled);
+  }
+
+  function toggleCustomizerSnow(enabled) {
+    var cfg = getSavedThemeConfig();
+    cfg.snow = enabled;
+    saveThemeConfig(cfg);
+    applyThemeToDOM(cfg);
+  }
+
+  function toggleCustomizerChristmas(enabled) {
+    var cfg = getSavedThemeConfig();
+    cfg.christmas = enabled;
+    saveThemeConfig(cfg);
+    applyThemeToDOM(cfg);
   }
 
   function testCustomizerSound() {
@@ -387,18 +442,24 @@
       }
     }
 
-    // 5. Sound toggle
+    // 5. Sound & Christmas toggles
     syncSoundToggleUI(cfg.sound);
+    syncSwitchToggleUI('theme-snow-toggle', 'theme-snow-slider', cfg.snow !== false);
+    syncSwitchToggleUI('theme-christmas-toggle', 'theme-christmas-slider', cfg.christmas !== false);
   }
 
-  function syncSoundToggleUI(enabled) {
-    var chk = document.getElementById('theme-sound-toggle');
-    var slider = document.getElementById('theme-sound-slider');
+  function syncSwitchToggleUI(chkId, sliderId, enabled) {
+    var chk = document.getElementById(chkId);
+    var slider = document.getElementById(sliderId);
     if (chk) chk.checked = !!enabled;
     if (slider) {
       slider.style.backgroundColor = enabled ? 'var(--color-primary, #2563eb)' : '#cbd5e1';
       slider.innerHTML = '<span style="position: absolute; content: \'\'; height: 18px; width: 18px; left: ' + (enabled ? '23px' : '3px') + '; bottom: 3px; background-color: white; transition: .25s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2);"></span>';
     }
+  }
+
+  function syncSoundToggleUI(enabled) {
+    syncSwitchToggleUI('theme-sound-toggle', 'theme-sound-slider', enabled);
   }
 
   function openThemeCustomizer() {

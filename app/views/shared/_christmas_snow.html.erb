@@ -1,0 +1,378 @@
+<%# ── TEMA NAVIDEÑO, LUCES & NIEVE INTERACTIVA CON ACUMULACIÓN Y GIROSCOPIO ── %>
+<% is_landing = local_assigns.fetch(:landing, false) %>
+
+<%# Guirnalda de luces navideñas animadas en la parte superior %>
+<div class="christmas-lights-strand <%= 'christmas-lights-strand--always' if is_landing %>" aria-hidden="true">
+  <div class="christmas-lights-wire"></div>
+  <div class="christmas-lights-bulbs">
+    <% 24.times do |i| %>
+      <% color_class = %w[bulb-red bulb-gold bulb-green bulb-blue][i % 4] %>
+      <span class="christmas-bulb <%= color_class %>" style="animation-delay: <%= (i * 0.18).round(2) %>s;"></span>
+    <% end %>
+  </div>
+</div>
+
+<canvas id="gig-christmas-snow"
+        aria-hidden="true"
+        style="position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9990; display: block;"></canvas>
+
+<script>
+  (function() {
+    if (window.GigChristmasSnow && window.GigChristmasSnow._initialized) {
+      window.GigChristmasSnow.syncFromStorage();
+      return;
+    }
+
+    var isLandingPage = <%= is_landing.to_json %>;
+
+    function isLightSurface() {
+      if (isLandingPage) return false;
+      var theme = document.documentElement.getAttribute('data-theme') || 'light';
+      return theme === 'light' || theme === 'gerovip-light';
+    }
+
+    function readSnowEnabled() {
+      try {
+        if (isLandingPage) {
+          var lVal = localStorage.getItem('gig_landing_snow');
+          return lVal === null ? true : lVal === 'true';
+        }
+        var raw = localStorage.getItem('gig_theme_config');
+        if (!raw) return true;
+        var cfg = JSON.parse(raw);
+        return cfg.snow !== false;
+      } catch (e) {
+        return true;
+      }
+    }
+
+    var BIN_SIZE = 6;
+    var state = {
+      _initialized: true,
+      enabled: readSnowEnabled(),
+      rafId: null,
+      flakes: [],
+      driftBins: [],
+      maxDriftHeight: 18,
+      tiltX: 0,
+      targetTiltX: 0,
+      tiltY: 0,
+      targetTiltY: 0,
+      orientationAttached: false,
+      width: 0,
+      height: 0
+    };
+
+    function getCanvas() {
+      return document.getElementById('gig-christmas-snow');
+    }
+
+    function initDriftBins(w) {
+      var count = Math.max(2, Math.ceil(w / BIN_SIZE) + 1);
+      var bins = new Float32Array(count);
+      // Capa inicial muy sutil en el borde inferior
+      for (var i = 0; i < count; i++) {
+        bins[i] = 1.5 + Math.sin(i * 0.25) * 0.8;
+      }
+      state.driftBins = bins;
+      state.maxDriftHeight = w < 768 ? 14 : 20;
+    }
+
+    function createFlake(w, h, startAtTop) {
+      var radius = (Math.random() * 2.5) + 1.3;
+      var depthFactor = 0.6 + (radius / 3.8) * 0.7;
+      return {
+        x: Math.random() * w,
+        y: startAtTop ? -(Math.random() * 24 + 4) : Math.random() * h,
+        r: radius,
+        depth: depthFactor,
+        speedY: ((Math.random() * 0.7) + 0.45) * depthFactor,
+        speedX: (Math.random() * 0.36) - 0.18,
+        driftOffset: Math.random() * Math.PI * 2,
+        driftAmp: (Math.random() * 0.35) + 0.15,
+        alpha: (Math.random() * 0.42) + 0.38
+      };
+    }
+
+    function initFlakes(w, h) {
+      var isMobile = w < 768;
+      var count = isMobile ? 30 : 48;
+      var flakes = [];
+      for (var i = 0; i < count; i++) {
+        flakes.push(createFlake(w, h, false));
+      }
+      state.flakes = flakes;
+    }
+
+    function addSnowToDrift(x, r) {
+      var bins = state.driftBins;
+      if (!bins || bins.length === 0) return;
+      var idx = Math.floor(x / BIN_SIZE);
+      if (idx < 0) idx = 0;
+      if (idx >= bins.length) idx = bins.length - 1;
+
+      var maxH = state.maxDriftHeight;
+      var amount = r * 0.22;
+
+      // Acumulación suave en la columna y vecinas para formar dunas naturales
+      bins[idx] = Math.min(maxH, bins[idx] + amount);
+      if (idx > 0) bins[idx - 1] = Math.min(maxH, bins[idx - 1] + amount * 0.55);
+      if (idx < bins.length - 1) bins[idx + 1] = Math.min(maxH, bins[idx + 1] + amount * 0.55);
+
+      // Nivelado suave si una columna sobresale mucho
+      if (idx > 1 && bins[idx] - bins[idx - 1] > 1.6) {
+        var diffL = (bins[idx] - bins[idx - 1]) * 0.25;
+        bins[idx] -= diffL;
+        bins[idx - 1] += diffL;
+      }
+      if (idx < bins.length - 2 && bins[idx] - bins[idx + 1] > 1.6) {
+        var diffR = (bins[idx] - bins[idx + 1]) * 0.25;
+        bins[idx] -= diffR;
+        bins[idx + 1] += diffR;
+      }
+    }
+
+    function drawDriftLayer(ctx, w, h, light) {
+      var bins = state.driftBins;
+      if (!bins || bins.length < 2) return;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(0, h - bins[0]);
+
+      for (var i = 0; i < bins.length - 1; i++) {
+        var x0 = i * BIN_SIZE;
+        var y0 = h - bins[i];
+        var x1 = (i + 1) * BIN_SIZE;
+        var y1 = h - bins[i + 1];
+        var midX = (x0 + x1) * 0.5;
+        var midY = (y0 + y1) * 0.5;
+        ctx.quadraticCurveTo(x0, y0, midX, midY);
+      }
+
+      var lastX = (bins.length - 1) * BIN_SIZE;
+      ctx.lineTo(w, h - bins[bins.length - 1]);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+
+      var grad = ctx.createLinearGradient(0, h - state.maxDriftHeight, 0, h);
+      if (light) {
+        grad.addColorStop(0, 'rgba(186, 230, 253, 0.52)');
+        grad.addColorStop(1, 'rgba(224, 242, 254, 0.78)');
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(125, 175, 230, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      } else {
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+        grad.addColorStop(1, 'rgba(224, 242, 254, 0.65)');
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function handleOrientation(e) {
+      if (e.gamma === null && e.beta === null) return;
+      var angle = (window.screen && window.screen.orientation && window.screen.orientation.angle) || window.orientation || 0;
+      var gamma = e.gamma || 0; // -90 a 90 (inclinación izquierda/derecha)
+      var beta = e.beta || 0;   // -180 a 180 (inclinación adelante/atrás)
+
+      var rawX = gamma;
+      if (angle === 90) rawX = beta;
+      else if (angle === -90 || angle === 270) rawX = -beta;
+      else if (angle === 180) rawX = -gamma;
+
+      // Normalizar entre -1 y 1
+      var clampedX = Math.max(-45, Math.min(45, rawX)) / 45;
+      state.targetTiltX = clampedX;
+
+      // Suave variación vertical según inclinación
+      var clampedY = Math.max(-35, Math.min(35, (beta - 35))) / 35;
+      state.targetTiltY = clampedY * 0.35;
+    }
+
+    function attachOrientationListener() {
+      if (state.orientationAttached) return;
+      if (typeof window.DeviceOrientationEvent === 'undefined') return;
+      // En iOS 13+ requiere permiso explícito en interacción del usuario; en Android/otros funciona directo
+      if (typeof window.DeviceOrientationEvent.requestPermission !== 'function') {
+        window.addEventListener('deviceorientation', handleOrientation, { passive: true });
+        state.orientationAttached = true;
+      }
+    }
+
+    function requestMotionPermissionIfNeeded() {
+      if (state.orientationAttached) return;
+      if (typeof window.DeviceOrientationEvent !== 'undefined' &&
+          typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+        window.DeviceOrientationEvent.requestPermission()
+          .then(function(permissionState) {
+            if (permissionState === 'granted') {
+              window.addEventListener('deviceorientation', handleOrientation, { passive: true });
+              state.orientationAttached = true;
+            }
+          })
+          .catch(function() {});
+      }
+    }
+
+    function resizeCanvas() {
+      var canvas = getCanvas();
+      if (!canvas) return;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var newW = window.innerWidth;
+      var newH = window.innerHeight;
+      var widthChanged = Math.abs(newW - state.width) > 20;
+
+      state.width = newW;
+      state.height = newH;
+      canvas.width = state.width * dpr;
+      canvas.height = state.height * dpr;
+      var ctx = canvas.getContext('2d');
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (state.flakes.length === 0) {
+        initFlakes(state.width, state.height);
+      }
+      if (!state.driftBins || state.driftBins.length === 0 || widthChanged) {
+        initDriftBins(state.width);
+      }
+    }
+
+    var tick = 0;
+    function renderFrame() {
+      if (!state.enabled) {
+        state.rafId = null;
+        return;
+      }
+
+      var canvas = getCanvas();
+      if (!canvas) {
+        state.rafId = null;
+        return;
+      }
+
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      var w = state.width;
+      var h = state.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Interpolación suave del giroscopio para caída fluida
+      state.tiltX += (state.targetTiltX - state.tiltX) * 0.08;
+      state.tiltY += (state.targetTiltY - state.tiltY) * 0.08;
+
+      var light = isLightSurface();
+      tick += 0.016;
+
+      // 1. Dibujar capa acumulada al fondo
+      drawDriftLayer(ctx, w, h, light);
+
+      // 2. Actualizar y dibujar copos cayendo
+      var bins = state.driftBins;
+      for (var i = 0; i < state.flakes.length; i++) {
+        var f = state.flakes[i];
+        var windFromTilt = state.tiltX * 2.8 * f.depth;
+        var speedBoost = 1 + state.tiltY * 0.45;
+
+        f.y += Math.max(0.25, f.speedY * speedBoost);
+        f.x += f.speedX + windFromTilt + Math.sin(tick + f.driftOffset) * f.driftAmp;
+
+        // Envolver horizontalmente si sale por los lados al inclinar el teléfono
+        if (f.x > w + 8) f.x = -8;
+        if (f.x < -8) f.x = w + 8;
+
+        // Detectar contacto con la capa de nieve acumulada al fondo
+        var col = Math.floor(f.x / BIN_SIZE);
+        if (col < 0) col = 0;
+        if (bins && col >= bins.length) col = bins.length - 1;
+        var groundY = h - (bins && bins.length ? bins[col] : 0);
+
+        if (f.y >= groundY) {
+          addSnowToDrift(f.x, f.r);
+          // Reaparecer arriba (o ligeramente desplazado si está muy inclinado)
+          f.y = -6 - Math.random() * 14;
+          f.x = Math.random() * w;
+        }
+
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        if (light) {
+          ctx.fillStyle = 'rgba(125, 175, 230, ' + (f.alpha * 0.75).toFixed(2) + ')';
+        } else {
+          ctx.fillStyle = 'rgba(255, 255, 255, ' + f.alpha.toFixed(2) + ')';
+        }
+        ctx.fill();
+      }
+
+      state.rafId = requestAnimationFrame(renderFrame);
+    }
+
+    function start() {
+      var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var canvas = getCanvas();
+      if (!canvas) return;
+
+      if (!state.enabled || prefersReduced) {
+        stop();
+        return;
+      }
+
+      attachOrientationListener();
+      canvas.style.display = 'block';
+      resizeCanvas();
+      if (!state.rafId) {
+        state.rafId = requestAnimationFrame(renderFrame);
+      }
+    }
+
+    function stop() {
+      if (state.rafId) {
+        cancelAnimationFrame(state.rafId);
+        state.rafId = null;
+      }
+      var canvas = getCanvas();
+      if (canvas) {
+        var ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvas.style.display = 'none';
+      }
+    }
+
+    state.setEnabled = function(val) {
+      state.enabled = !!val;
+      if (state.enabled) {
+        requestMotionPermissionIfNeeded();
+        start();
+      } else {
+        stop();
+      }
+    };
+
+    state.requestMotionPermission = requestMotionPermissionIfNeeded;
+
+    state.isEnabled = function() {
+      return state.enabled;
+    };
+
+    state.syncFromStorage = function() {
+      state.setEnabled(readSnowEnabled());
+    };
+
+    window.GigChristmasSnow = state;
+
+    window.addEventListener('resize', resizeCanvas);
+    document.addEventListener('turbo:load', function() {
+      state.syncFromStorage();
+    });
+    document.addEventListener('DOMContentLoaded', function() {
+      state.syncFromStorage();
+    });
+
+    start();
+  })();
+</script>

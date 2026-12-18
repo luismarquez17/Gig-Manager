@@ -10,9 +10,12 @@
       <%# Vista de Marca Estándar %>
       <div class="brand-default-view">
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-          <h2 style="display: flex; align-items: center; margin: 0; min-width: 0; flex: 1 1 auto;">
-            <img src="/icons/logo.svg" alt="GigManager" style="width: 38px; height: 38px; border-radius: 11px; margin-right: 10px; box-shadow: 0 4px 12px rgba(37,99,235,0.35); flex-shrink: 0;" />
-            <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Gig Manager</span>
+          <h2 style="display: flex; align-items: center; gap: 11px; margin: 0; min-width: 0; flex: 1 1 auto;">
+            <span class="christmas-logo-wrap" style="position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <img src="/icons/logo.svg" alt="GigManager" style="width: 38px; height: 38px; border-radius: 11px; box-shadow: 0 4px 12px rgba(37,99,235,0.35); flex-shrink: 0; display: block;" />
+              <%= render 'shared/christmas_hat', size: 'md' %>
+            </span>
+            <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">Gig Manager</span>
           </h2>
           <button class="sidebar-close-btn" aria-label="Cerrar menú">&times;</button>
         </div>
@@ -21,6 +24,7 @@
             <span>🏢</span> <span><%= current_company.name %></span>
           </div>
         <% end %>
+        <%= render 'shared/christmas_festive_badge' %>
       </div>
 
       <%# Vista de Marca Co-Branded GERO VIP %>
@@ -28,7 +32,10 @@
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
           <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto;">
             <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0; background: rgba(0,0,0,0.25); padding: 4px 6px; border-radius: 10px; border: 1px solid rgba(212,175,55,0.3);">
-              <img src="/icons/logo.svg" alt="GigManager" style="width: 32px; height: 32px; border-radius: 8px; box-shadow: 0 4px 10px rgba(37,99,235,0.35); flex-shrink: 0;" />
+              <span class="christmas-logo-wrap" style="position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <img src="/icons/logo.svg" alt="GigManager" style="width: 32px; height: 32px; border-radius: 8px; box-shadow: 0 4px 10px rgba(37,99,235,0.35); flex-shrink: 0; display: block;" />
+                <%= render 'shared/christmas_hat', size: 'sm' %>
+              </span>
               <span style="margin: 0 2px; font-weight: 900; color: #d4af37; font-size: 1.1rem; line-height: 1; flex-shrink: 0;">+</span>
               <img src="/icons/gerovip_logo.png" alt="Gero Producciones" style="width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 2px 8px rgba(212,175,55,0.55));" />
             </div>
@@ -53,6 +60,7 @@
             </div>
           <% end %>
         </div>
+        <%= render 'shared/christmas_festive_badge' %>
       </div>
     </div>
 
@@ -264,6 +272,12 @@
           <% end %>
         <% end %>
 
+        <% if module_enabled?(:shopping_list) && current_user.has_extra_permission?(:shopping_list) %>
+          <%= link_to shopping_items_path, class: "sidebar-link #{'active' if controller_name == 'shopping_items'}" do %>
+            <span class="icon">🛒</span> <span>Lista de Compras</span>
+          <% end %>
+        <% end %>
+
         <%= link_to edit_user_path(current_user), class: "sidebar-link #{'active' if controller_path == 'users' && action_name == 'edit'}" do %>
           <span class="icon">👤</span> <span>Mi Perfil</span>
         <% end %>
@@ -282,6 +296,12 @@
         <% if module_enabled?(:payroll) %>
           <%= link_to my_payments_path, class: "sidebar-link #{'active' if controller_name == 'pages' && action_name == 'my_payments'}" do %>
             <span class="icon">💵</span> <span>Mis Pagos</span>
+          <% end %>
+        <% end %>
+
+        <% if module_enabled?(:shopping_list) && current_user.has_extra_permission?(:shopping_list) %>
+          <%= link_to shopping_items_path, class: "sidebar-link #{'active' if controller_name == 'shopping_items'}" do %>
+            <span class="icon">🛒</span> <span>Lista de Compras</span>
           <% end %>
         <% end %>
 

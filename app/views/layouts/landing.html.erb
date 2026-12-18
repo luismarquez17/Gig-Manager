@@ -83,17 +83,24 @@
 
   <body class="landing-page bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-cyan-500 selection:text-black antialiased">
     <% is_onboarding_wizard = (controller_name == 'company_onboarding') %>
+    <!-- Barra Festiva Navideña Superior -->
+    <div class="fixed top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-red-600 via-amber-400 to-emerald-500 z-[60] pointer-events-none"></div>
+
     <!-- Navbar Público -->
-    <header class="sticky top-0 z-50 backdrop-blur-xl bg-slate-950/85 border-b border-slate-800/80 transition-all">
+    <header class="sticky top-0 z-50 backdrop-blur-xl bg-slate-950/85 border-b border-amber-500/20 transition-all">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-20">
           
           <!-- Logo & Brand -->
           <a href="<%= is_onboarding_wizard ? welcome_onboarding_path : public_landing_path %>" class="flex items-center gap-3 group">
-            <img src="/icons/logo.svg" alt="GigManager Logo" class="w-10 h-10 rounded-xl shadow-lg shadow-blue-500/30 group-hover:scale-105 transition-transform" />
+            <span class="christmas-logo-wrap relative inline-flex items-center justify-center shrink-0">
+              <img src="/icons/logo.svg" alt="GigManager Logo" class="w-10 h-10 rounded-xl shadow-lg shadow-blue-500/30 group-hover:scale-105 transition-transform block" />
+              <%= render 'shared/christmas_hat', size: 'md', always_show: true %>
+            </span>
             <div class="flex flex-col">
-              <span class="text-xl font-black tracking-tight text-white flex items-center gap-1">
-                Gig<span class="gradient-text-cyan">Manager</span>
+              <span class="text-xl font-black tracking-tight text-white flex items-center gap-1.5">
+                <span>Gig<span class="gradient-text-cyan">Manager</span></span>
+                <span class="text-base" aria-hidden="true" title="Feliz Navidad">🎄</span>
               </span>
               <span class="text-[10px] font-bold tracking-widest text-slate-400 uppercase -mt-1">Music &amp; Events Ops</span>
             </div>
@@ -119,6 +126,14 @@
 
             <!-- Action Buttons Desktop -->
             <div class="hidden sm:flex items-center gap-4">
+              <button type="button"
+                      onclick="toggleLandingSnow()"
+                      id="landing-snow-toggle-desktop"
+                      title="Activar / Quitar nieve"
+                      aria-label="Activar o quitar nieve"
+                      class="w-9 h-9 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700/70 text-cyan-300 flex items-center justify-center text-sm transition-all cursor-pointer">
+                ❄️
+              </button>
               <% if user_signed_in? %>
                 <a href="<%= authenticated_root_path %>" data-turbo="false" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-sm font-extrabold shadow-lg shadow-cyan-500/25 transition-all">
                   <span>Ir al Dashboard</span>
@@ -137,6 +152,14 @@
 
             <!-- Mobile Menu Button -->
             <div class="flex sm:hidden items-center gap-2">
+              <button type="button"
+                      onclick="toggleLandingSnow()"
+                      id="landing-snow-toggle-mobile"
+                      title="Activar / Quitar nieve"
+                      aria-label="Activar o quitar nieve"
+                      class="w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 text-cyan-300 flex items-center justify-center text-xs cursor-pointer">
+                ❄️
+              </button>
               <% if user_signed_in? %>
                 <a href="<%= authenticated_root_path %>" data-turbo="false" class="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-black text-xs">
                   Dashboard
@@ -190,8 +213,14 @@
           <!-- Columna Brand -->
           <div class="md:col-span-2 space-y-4">
             <div class="flex items-center gap-3">
-              <img src="/icons/logo.svg" alt="GigManager Logo" class="w-8 h-8 rounded-lg shadow" />
-              <span class="text-xl font-black text-white">Gig<span class="gradient-text-cyan">Manager</span></span>
+              <span class="christmas-logo-wrap relative inline-flex items-center justify-center shrink-0">
+                <img src="/icons/logo.svg" alt="GigManager Logo" class="w-8 h-8 rounded-lg shadow block" />
+                <%= render 'shared/christmas_hat', size: 'sm', always_show: true %>
+              </span>
+              <span class="text-xl font-black text-white flex items-center gap-1.5">
+                <span>Gig<span class="gradient-text-cyan">Manager</span></span>
+                <span class="text-sm" aria-hidden="true">🎄</span>
+              </span>
             </div>
             <p class="text-slate-400 text-sm max-w-md leading-relaxed">
               El motor integral para agrupaciones, directores musicales, orquestas y productoras de eventos. Control modular de agenda, nómina, finanzas, inventario QR y contratos digitales.
@@ -268,5 +297,39 @@
       </span>
     </a>
 
+    <%= render 'shared/christmas_snow', landing: true %>
+    <script>
+      function syncLandingSnowButtons(enabled) {
+        ['landing-snow-toggle-desktop', 'landing-snow-toggle-mobile'].forEach(function(id) {
+          var btn = document.getElementById(id);
+          if (!btn) return;
+          btn.style.opacity = enabled ? '1' : '0.45';
+          btn.title = enabled ? 'Quitar nieve (mantener tema navideño)' : 'Mostrar nieve';
+        });
+      }
+
+      function toggleLandingSnow() {
+        var current = true;
+        try {
+          var raw = localStorage.getItem('gig_landing_snow');
+          current = raw === null ? true : raw === 'true';
+        } catch (e) {}
+        var next = !current;
+        try { localStorage.setItem('gig_landing_snow', next ? 'true' : 'false'); } catch (e) {}
+        if (window.GigChristmasSnow && typeof window.GigChristmasSnow.setEnabled === 'function') {
+          window.GigChristmasSnow.setEnabled(next);
+        }
+        syncLandingSnowButtons(next);
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        var enabled = true;
+        try {
+          var raw = localStorage.getItem('gig_landing_snow');
+          enabled = raw === null ? true : raw === 'true';
+        } catch (e) {}
+        syncLandingSnowButtons(enabled);
+      });
+    </script>
   </body>
 </html>

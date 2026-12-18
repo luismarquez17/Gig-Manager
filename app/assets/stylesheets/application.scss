@@ -1529,3 +1529,240 @@ html, body {
     opacity: 1;
   }
 }
+
+/* =========================================================
+   TEMÁTICA NAVIDEÑA SENCILLA Y ELEGANTE (OPCIONAL)
+   ========================================================= */
+.christmas-top-ribbon {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #dc2626 0%, #f59e0b 25%, #16a34a 50%, #dc2626 75%, #f59e0b 100%);
+  background-size: 200% 100%;
+  z-index: 9991;
+  pointer-events: none;
+  box-shadow: 0 1px 8px rgba(220, 38, 38, 0.35);
+}
+
+.christmas-festive-badge {
+  display: none;
+  position: relative;
+  align-items: center;
+  width: fit-content;
+  box-sizing: border-box;
+  padding: 4px 10px 7px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.85) 0%, rgba(17, 38, 35, 0.85) 100%);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  margin-top: 7px;
+  overflow: hidden;
+}
+
+.christmas-festive-content {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.christmas-festive-text {
+  color: #fde68a;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.25px;
+  line-height: 1;
+}
+
+.christmas-festive-snowbank {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 5px;
+  z-index: 1;
+  pointer-events: none;
+  display: block;
+}
+
+.christmas-mobile-icon {
+  display: none;
+  font-size: 0.92rem;
+  line-height: 1;
+  margin-left: 4px;
+  flex-shrink: 0;
+}
+
+html[data-christmas="true"] {
+  .christmas-top-ribbon {
+    display: block;
+  }
+
+  .christmas-festive-badge {
+    display: inline-flex;
+  }
+
+  .christmas-mobile-icon {
+    display: inline-block;
+  }
+
+  .app-sidebar .sidebar-brand {
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+    background-image: radial-gradient(circle at 92% 14%, rgba(220, 38, 38, 0.14), transparent 55%),
+                      radial-gradient(circle at 12% 90%, rgba(22, 163, 74, 0.12), transparent 55%);
+  }
+
+  #mobile-topbar {
+    border-top: 2.5px solid #dc2626;
+    border-bottom-color: rgba(245, 158, 11, 0.28);
+  }
+
+  .christmas-lights-strand {
+    display: block;
+  }
+
+  .christmas-santa-hat {
+    display: block;
+  }
+}
+
+/* Gorrito de Navidad sobre el logo */
+.christmas-logo-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.christmas-santa-hat {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  transform: rotate(-16deg);
+
+  &.christmas-santa-hat--always {
+    display: block;
+  }
+
+  &.christmas-santa-hat--md {
+    width: 26px;
+    height: 21px;
+    top: -10px;
+    left: -6px;
+  }
+
+  &.christmas-santa-hat--sm {
+    width: 19px;
+    height: 15px;
+    top: -7px;
+    left: -4px;
+  }
+}
+
+html[data-christmas="false"] .christmas-santa-hat:not(.christmas-santa-hat--always) {
+  display: none !important;
+}
+
+/* Guirnalda de Luces Navideñas Animadas */
+.christmas-lights-strand {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 18px;
+  z-index: 9992;
+  pointer-events: none;
+  overflow: hidden;
+
+  &.christmas-lights-strand--always {
+    display: block;
+  }
+}
+
+.christmas-lights-wire {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.55), rgba(212, 175, 55, 0.4), rgba(15, 23, 42, 0.55));
+}
+
+.christmas-lights-bulbs {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 2px 10px 0 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.christmas-bulb {
+  position: relative;
+  width: 5px;
+  height: 7px;
+  border-radius: 50% 50% 60% 60%;
+  display: inline-block;
+  flex-shrink: 0;
+  animation: christmasTwinkle 2.6s ease-in-out infinite;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: 1px;
+    width: 3px;
+    height: 2px;
+    border-radius: 1px;
+    background: #475569;
+  }
+
+  &.bulb-red {
+    background: #f87171;
+    box-shadow: 0 0 6px 1px rgba(248, 113, 113, 0.55);
+  }
+  &.bulb-gold {
+    background: #fcd34d;
+    box-shadow: 0 0 6px 1px rgba(252, 211, 77, 0.6);
+  }
+  &.bulb-green {
+    background: #34d399;
+    box-shadow: 0 0 6px 1px rgba(52, 211, 153, 0.55);
+  }
+  &.bulb-blue {
+    background: #7dd3fc;
+    box-shadow: 0 0 6px 1px rgba(125, 211, 252, 0.55);
+  }
+}
+
+@keyframes christmasTwinkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.06);
+  }
+}
+
+@media (max-width: 767px) {
+  .christmas-lights-bulbs .christmas-bulb:nth-child(even) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-bulb {
+    animation: none;
+    opacity: 0.85;
+  }
+}
