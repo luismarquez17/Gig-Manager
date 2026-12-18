@@ -947,11 +947,11 @@ html, body {
 
   #mobile-topbar {
     box-sizing: border-box !important;
-    min-height: calc(66px + constant(safe-area-inset-top, 10px)) !important;
-    min-height: calc(66px + env(safe-area-inset-top, 10px)) !important;
+    min-height: calc(68px + constant(safe-area-inset-top, 10px)) !important;
+    min-height: calc(68px + env(safe-area-inset-top, 10px)) !important;
     height: auto !important;
-    padding-top: calc(10px + constant(safe-area-inset-top, 8px)) !important;
-    padding-top: calc(10px + env(safe-area-inset-top, 8px)) !important;
+    padding-top: calc(14px + constant(safe-area-inset-top, 8px)) !important;
+    padding-top: calc(14px + env(safe-area-inset-top, 8px)) !important;
     padding-bottom: 10px !important;
     padding-left: max(14px, env(safe-area-inset-left, 14px)) !important;
     padding-right: max(14px, env(safe-area-inset-right, 14px)) !important;
@@ -982,7 +982,7 @@ html, body {
     touch-action: pan-y !important;
     display: flex !important;
     flex-direction: column !important;
-    padding: max(20px, calc(12px + env(safe-area-inset-top, 10px))) max(14px, env(safe-area-inset-right, 14px)) max(35px, env(safe-area-inset-bottom, 25px)) max(14px, env(safe-area-inset-left, 14px)) !important;
+    padding: max(28px, calc(20px + env(safe-area-inset-top, 10px))) max(14px, env(safe-area-inset-right, 14px)) max(35px, env(safe-area-inset-bottom, 25px)) max(16px, env(safe-area-inset-left, 16px)) !important;
     box-sizing: border-box !important;
     box-shadow: 6px 0 30px rgba(0,0,0,0.55) !important;
   }
@@ -1621,6 +1621,7 @@ html[data-christmas="true"] {
   }
 
   .app-sidebar .sidebar-brand {
+    padding-left: 4px;
     border-bottom: 1px solid rgba(245, 158, 11, 0.25);
     background-image: radial-gradient(circle at 92% 14%, rgba(220, 38, 38, 0.14), transparent 55%),
                       radial-gradient(circle at 12% 90%, rgba(22, 163, 74, 0.12), transparent 55%);
@@ -1686,8 +1687,8 @@ html[data-christmas="false"] .christmas-santa-hat:not(.christmas-santa-hat--alwa
   top: 0;
   left: 0;
   right: 0;
-  height: 18px;
-  z-index: 9992;
+  height: 14px;
+  z-index: 1050;
   pointer-events: none;
   overflow: hidden;
 
