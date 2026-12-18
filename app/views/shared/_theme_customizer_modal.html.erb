@@ -2,8 +2,51 @@
   is_gero_company = current_company.present? && (current_company.name.to_s.downcase.include?('gero') || current_company.slug.to_s.downcase.include?('gero'))
 %>
 
-<div id="theme-customizer-modal" style="display: none; position: fixed; inset: 0; background: rgba(10, 15, 29, 0.75); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 100000; align-items: center; justify-content: center; padding: 16px; opacity: 0; transition: opacity 0.25s ease; font-family: 'Inter', system-ui, sans-serif;">
-  <div style="background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 24px; padding: 26px; width: 100%; max-width: 580px; color: var(--text-main, #1e293b); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45); max-height: 90vh; overflow-y: auto; position: relative;">
+<style>
+  @media (max-width: 640px) {
+    #theme-customizer-modal {
+      padding: 10px !important;
+      box-sizing: border-box !important;
+    }
+    #theme-customizer-modal .theme-modal-card {
+      padding: 16px 14px !important;
+      border-radius: 18px !important;
+      max-height: 90dvh !important;
+      overflow-x: hidden !important;
+      box-sizing: border-box !important;
+    }
+    #theme-customizer-modal .theme-modes-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    #theme-customizer-modal .theme-accents-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    #theme-customizer-modal .theme-density-grid {
+      grid-template-columns: 1fr !important;
+      gap: 12px !important;
+    }
+    #theme-customizer-modal button:not(.theme-close-btn) {
+      padding: 9px 10px !important;
+      font-size: 13px !important;
+      min-height: 40px !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+    }
+    #theme-customizer-modal .theme-close-btn {
+      width: 34px !important;
+      height: 34px !important;
+      min-width: 34px !important;
+      min-height: 34px !important;
+      padding: 0 !important;
+      flex-shrink: 0 !important;
+    }
+  }
+</style>
+
+<div id="theme-customizer-modal" style="display: none; position: fixed; inset: 0; background: rgba(10, 15, 29, 0.75); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 100000; align-items: center; justify-content: center; padding: 16px; opacity: 0; transition: opacity 0.25s ease; font-family: 'Inter', system-ui, sans-serif; box-sizing: border-box;">
+  <div class="theme-modal-card" style="background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 24px; padding: 26px; width: 100%; max-width: 580px; color: var(--text-main, #1e293b); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45); max-height: 90vh; overflow-y: auto; overflow-x: hidden; position: relative; box-sizing: border-box;">
     
     <%# ── Header del Modal ── %>
     <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; border-bottom: 1px solid var(--border-subtle, #f1f5f9); padding-bottom: 16px;">
@@ -16,7 +59,7 @@
           <p style="margin: 3px 0 0 0; font-size: 0.82rem; color: var(--text-muted, #64748b);">Cambia temas, colores de acento y sonidos al instante.</p>
         </div>
       </div>
-      <button type="button" onclick="closeThemeCustomizer()" style="background: var(--bg-card-subtle, #f1f5f9); border: 1px solid var(--border-color, #e2e8f0); border-radius: 50%; width: 34px; height: 34px; color: var(--text-muted, #64748b); font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;" title="Cerrar">✕</button>
+      <button type="button" class="theme-close-btn" onclick="closeThemeCustomizer()" style="background: var(--bg-card-subtle, #f1f5f9); border: 1px solid var(--border-color, #e2e8f0); border-radius: 50%; width: 34px; height: 34px; color: var(--text-muted, #64748b); font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease; flex-shrink: 0;" title="Cerrar">✕</button>
     </div>
 
     <%# ── BANNER EXCLUSIVO GERO VIP (Colaborador Especial) ── %>
@@ -52,7 +95,7 @@
       <label style="display: block; font-weight: 800; font-size: 0.88rem; color: var(--text-heading, #0f172a); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;">
         🌓 Modo de Apariencia
       </label>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 10px;">
+      <div class="theme-modes-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 10px;">
         
         <button type="button" class="theme-mode-btn" data-theme-val="light" onclick="setAppTheme('light')" style="background: var(--bg-card-subtle, #f8fafc); border: 2px solid var(--border-color, #e2e8f0); border-radius: 14px; padding: 12px 8px; text-align: center; cursor: pointer; color: var(--text-main, #1e293b); transition: all 0.2s ease;">
           <div style="font-size: 1.4rem; margin-bottom: 4px;">☀️</div>
@@ -100,7 +143,7 @@
       <label style="display: block; font-weight: 800; font-size: 0.88rem; color: var(--text-heading, #0f172a); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;">
         🎨 Acento de Color Principal
       </label>
-      <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
+      <div class="theme-accents-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
         
         <button type="button" class="accent-btn" data-accent-val="sapphire" onclick="setAppAccent('sapphire')" style="display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 12px; border: 2px solid var(--border-color, #e2e8f0); background: var(--bg-card-subtle, #f8fafc); cursor: pointer; color: var(--text-main, #1e293b); font-size: 0.82rem; font-weight: 700;">
           <span style="width: 18px; height: 18px; border-radius: 50%; background: #2563eb; display: inline-block; flex-shrink: 0; box-shadow: 0 0 8px rgba(37,99,235,0.4);"></span>
@@ -146,7 +189,7 @@
     </div>
 
     <%# ── SECCIÓN 3: DENSIDAD & BORDES ── %>
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 22px;">
+    <div class="theme-density-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 22px;">
       
       <div>
         <label style="display: block; font-weight: 800; font-size: 0.88rem; color: var(--text-heading, #0f172a); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">
