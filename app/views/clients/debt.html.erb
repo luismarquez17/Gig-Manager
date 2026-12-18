@@ -431,7 +431,7 @@
 
   <%# --- OPCIÓN 3: DETECTOR DE POR QUÉ NO CUADRA EL SALDO --- %>
   <%
-    payments_without_proof = @unpaid_gigs.flat_map { |g| g.gig_payments.select { |p| p.approved? && p.reference_number.blank? && !p.has_receipt? } }
+    payments_without_proof = @unpaid_gigs.flat_map { |g| g.gig_payments.select { |p| p.approved? && p.reference_number.blank? && !p.voucher_attached? } }
   %>
   <% if @pending_approval_payments.any? || payments_without_proof.any? %>
     <div class="custom-card" style="padding: 18px 22px; margin-bottom: 24px; border-radius: 16px; border: 1.5px solid rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.06);">
@@ -520,7 +520,7 @@
                   <div>📍 <%= gig.location.presence || "Evento sin nombrar" %></div>
                   <%
                     approved_payments = gig.gig_payments.select(&:approved?)
-                    has_unverified_payment = approved_payments.any? { |p| p.reference_number.blank? && !p.has_receipt? }
+                    has_unverified_payment = approved_payments.any? { |p| p.reference_number.blank? && !p.voucher_attached? }
                     gig_audits = (@gig_audit_logs_by_gig_id || {})[gig.id] || []
                   %>
                   <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px;">
@@ -792,15 +792,12 @@
     }
   }
 
-  <% if params[:open_reconcile].present? %>
-    openReconcileAccountModal();
-  <% end %>
 </script>
 
 <%# --- MODAL DE CUADRE GLOBAL DE CUENTA DEL CLIENTE (DIAGNÓSTICO + AJUSTE AUDITADO) --- %>
 <%
   past_gigs_for_diag = @all_gigs.select { |g| g.date.present? && g.date < Date.today }
-  unverified_payments_diag = @unpaid_gigs.flat_map { |g| g.gig_payments.select { |p| p.approved? && p.reference_number.blank? && !p.has_receipt? } }
+  unverified_payments_diag = @unpaid_gigs.flat_map { |g| g.gig_payments.select { |p| p.approved? && p.reference_number.blank? && !p.voucher_attached? } }
   selectable_gigs = @unpaid_gigs.presence || past_gigs_for_diag.presence || @all_gigs
 %>
 <div id="reconcile-account-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(5px); z-index: 9999; align-items: center; justify-content: center; padding: 14px; overflow-y: auto;" onclick="closeReconcileAccountModal()">
@@ -922,3 +919,9 @@
     </div>
   </div>
 </div>
+
+<% if params[:open_reconcile].present? %>
+  <script>
+    openReconcileAccountModal();
+  </script>
+<% end %>
