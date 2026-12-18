@@ -560,48 +560,57 @@
       }
     });
 
-    // ─── Mobile drawer ──────────────────────────────────────────
-    function initDrawer() {
+    // ─── Mobile drawer (delegación global segura con Turbo) ─────
+    function openMobileDrawer() {
       var sidebar   = document.getElementById('app-sidebar');
       var hamburger = document.getElementById('hamburger-btn');
-      var closeBtns = document.querySelectorAll('#sidebar-close-btn, .sidebar-close-btn');
       var backdrop  = document.getElementById('mobile-backdrop');
       if (!sidebar) return;
+      sidebar.classList.add('sidebar-open');
+      if (backdrop) backdrop.classList.add('open');
+      if (hamburger) hamburger.setAttribute('aria-expanded', 'true');
+      document.body.style.overflow = 'hidden';
+    }
 
-      function open() {
-        sidebar.classList.add('sidebar-open');
-        if (backdrop) backdrop.classList.add('open');
-        if (hamburger) hamburger.setAttribute('aria-expanded', 'true');
-        document.body.style.overflow = 'hidden';
-      }
-      function close() {
-        sidebar.classList.remove('sidebar-open');
-        if (backdrop) backdrop.classList.remove('open');
-        if (hamburger) hamburger.setAttribute('aria-expanded', 'false');
-        document.body.style.overflow = '';
-      }
+    function closeMobileDrawer() {
+      var sidebar   = document.getElementById('app-sidebar');
+      var hamburger = document.getElementById('hamburger-btn');
+      var backdrop  = document.getElementById('mobile-backdrop');
+      if (!sidebar) return;
+      sidebar.classList.remove('sidebar-open');
+      if (backdrop) backdrop.classList.remove('open');
+      if (hamburger) hamburger.setAttribute('aria-expanded', 'false');
+      document.body.style.overflow = '';
+    }
 
-      if (hamburger) hamburger.addEventListener('click', open);
-      closeBtns.forEach(function(btn) {
-        btn.addEventListener('click', close);
+    if (!window.__gigDrawerDelegated) {
+      window.__gigDrawerDelegated = true;
+      document.addEventListener('click', function(e) {
+        if (e.target.closest('#hamburger-btn')) {
+          e.preventDefault();
+          var sb = document.getElementById('app-sidebar');
+          if (sb && sb.classList.contains('sidebar-open')) {
+            closeMobileDrawer();
+          } else {
+            openMobileDrawer();
+          }
+          return;
+        }
+        if (e.target.closest('#sidebar-close-btn, .sidebar-close-btn, #mobile-backdrop')) {
+          closeMobileDrawer();
+          return;
+        }
+        if (window.innerWidth <= 991 && e.target.closest('#app-sidebar .sidebar-link')) {
+          closeMobileDrawer();
+        }
       });
-      if (backdrop)  backdrop.addEventListener('click', close);
 
-      // Cerrar al navegar en móvil
-      sidebar.querySelectorAll('.sidebar-link').forEach(function(link) {
-        link.addEventListener('click', function() {
-          if (window.innerWidth <= 991) close();
-        });
-      });
-
-      // Cerrar drawer si se redimensiona a desktop
       window.addEventListener('resize', function() {
-        if (window.innerWidth > 991) close();
+        if (window.innerWidth > 991) closeMobileDrawer();
       });
     }
 
-    document.addEventListener('DOMContentLoaded', initDrawer);
-    document.addEventListener('turbo:load', initDrawer);
+    document.addEventListener('turbo:before-cache', closeMobileDrawer);
   })();
 
   function syncSuperadminCardCsrf(cardId) {

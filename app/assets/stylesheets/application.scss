@@ -947,13 +947,17 @@ html, body {
 
   #mobile-topbar {
     box-sizing: border-box !important;
-    height: calc(58px + constant(safe-area-inset-top, 0px)) !important;
-    height: calc(58px + env(safe-area-inset-top, 0px)) !important;
-    padding-top: constant(safe-area-inset-top, 0px) !important;
-    padding-top: env(safe-area-inset-top, 0px) !important;
-    padding-bottom: 0 !important;
+    min-height: calc(66px + constant(safe-area-inset-top, 10px)) !important;
+    min-height: calc(66px + env(safe-area-inset-top, 10px)) !important;
+    height: auto !important;
+    padding-top: calc(10px + constant(safe-area-inset-top, 8px)) !important;
+    padding-top: calc(10px + env(safe-area-inset-top, 8px)) !important;
+    padding-bottom: 10px !important;
     padding-left: max(14px, env(safe-area-inset-left, 14px)) !important;
     padding-right: max(14px, env(safe-area-inset-right, 14px)) !important;
+    background: rgba(15, 23, 42, 0.96) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35) !important;
   }
 
   .app-sidebar {
@@ -965,9 +969,12 @@ html, body {
     height: 100dvh !important;
     width: 295px !important;
     max-width: 88vw !important;
+    background: var(--sidebar-bg, #0f172a) !important;
     transform: translateX(-100%) !important;
-    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    z-index: 999 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.28s !important;
+    z-index: 1200 !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     -webkit-overflow-scrolling: touch !important;
@@ -975,13 +982,15 @@ html, body {
     touch-action: pan-y !important;
     display: flex !important;
     flex-direction: column !important;
-    padding: max(16px, env(safe-area-inset-top, 16px)) max(14px, env(safe-area-inset-right, 14px)) max(35px, env(safe-area-inset-bottom, 25px)) max(14px, env(safe-area-inset-left, 14px)) !important;
+    padding: max(20px, calc(12px + env(safe-area-inset-top, 10px))) max(14px, env(safe-area-inset-right, 14px)) max(35px, env(safe-area-inset-bottom, 25px)) max(14px, env(safe-area-inset-left, 14px)) !important;
     box-sizing: border-box !important;
-    box-shadow: 6px 0 30px rgba(0,0,0,0.5) !important;
+    box-shadow: 6px 0 30px rgba(0,0,0,0.55) !important;
   }
 
   .app-sidebar.sidebar-open {
     transform: translateX(0) !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
   }
 
   .app-sidebar .sidebar-nav {
@@ -1005,8 +1014,8 @@ html, body {
     margin-left: 0 !important;
     width: 100% !important;
     min-width: 0 !important;
-    padding-top: calc(74px + constant(safe-area-inset-top, 0px)) !important;
-    padding-top: calc(74px + env(safe-area-inset-top, 0px)) !important;
+    padding-top: calc(86px + constant(safe-area-inset-top, 8px)) !important;
+    padding-top: calc(86px + env(safe-area-inset-top, 8px)) !important;
     padding-left: max(12px, env(safe-area-inset-left, 12px)) !important;
     padding-right: max(12px, env(safe-area-inset-right, 12px)) !important;
     padding-bottom: max(35px, env(safe-area-inset-bottom, 25px)) !important;
