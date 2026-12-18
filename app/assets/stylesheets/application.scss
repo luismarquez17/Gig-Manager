@@ -1764,9 +1764,20 @@ html[data-christmas="false"] .christmas-santa-hat:not(.christmas-santa-hat--alwa
   }
 }
 
-@media (max-width: 767px) {
-  .christmas-lights-bulbs .christmas-bulb:nth-child(even) {
-    display: none;
+@media (max-width: 991px) {
+  .christmas-lights-strand {
+    top: env(safe-area-inset-top, 0px);
+    height: 16px;
+    z-index: 1050;
+  }
+
+  .christmas-lights-bulbs {
+    padding: 2px 6px 0 6px;
+  }
+
+  .christmas-bulb {
+    width: 4.5px;
+    height: 6.5px;
   }
 }
 
