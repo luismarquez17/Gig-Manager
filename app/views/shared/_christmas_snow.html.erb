@@ -199,12 +199,25 @@
       if (typeof window.DeviceOrientationEvent === 'undefined') return;
       // En iOS 13+ requiere permiso explícito dentro de un toque/clic del usuario
       if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+        try {
+          // Si ya fue concedido en esta misma sesión/pestaña, reconectar sin molestar
+          if (sessionStorage.getItem('gig_snow_motion_granted') === '1') {
+            window.addEventListener('deviceorientation', handleOrientation, { passive: true });
+            state.orientationAttached = true;
+            return;
+          }
+          // Si ya se preguntó antes en este dispositivo, no volver a mostrar el popup automáticamente al abrir la app
+          if (localStorage.getItem('gig_snow_motion_asked') === '1') {
+            return;
+          }
+        } catch (e) {}
+
         if (!state.gestureHooked) {
           state.gestureHooked = true;
           var onFirstGesture = function() {
             document.removeEventListener('touchend', onFirstGesture);
             document.removeEventListener('click', onFirstGesture);
-            requestMotionPermissionIfNeeded();
+            requestMotionPermissionIfNeeded(false);
           };
           document.addEventListener('touchend', onFirstGesture, { passive: true });
           document.addEventListener('click', onFirstGesture, { passive: true });
@@ -215,20 +228,23 @@
       }
     }
 
-    function requestMotionPermissionIfNeeded() {
-      if (state.orientationAttached || state.permissionRequested) return;
+    function requestMotionPermissionIfNeeded(force) {
+      if (state.orientationAttached) return;
+      if (!force && state.permissionRequested) return;
       if (typeof window.DeviceOrientationEvent !== 'undefined' &&
           typeof window.DeviceOrientationEvent.requestPermission === 'function') {
         state.permissionRequested = true;
+        try { localStorage.setItem('gig_snow_motion_asked', '1'); } catch (e) {}
         window.DeviceOrientationEvent.requestPermission()
           .then(function(permissionState) {
             if (permissionState === 'granted') {
+              try { sessionStorage.setItem('gig_snow_motion_granted', '1'); } catch (e) {}
               window.addEventListener('deviceorientation', handleOrientation, { passive: true });
               state.orientationAttached = true;
             }
           })
           .catch(function() {
-            state.permissionRequested = false;
+            if (force) state.permissionRequested = false;
           });
       }
     }

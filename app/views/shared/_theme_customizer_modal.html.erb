@@ -186,7 +186,18 @@
           <div>
             <div style="font-weight: 700; font-size: 0.88rem; color: var(--text-heading, #0f172a);">Nieve en Pantalla (Navidad)</div>
             <div style="font-size: 0.76rem; color: var(--text-muted, #64748b);">Puedes quitar la nieve sin perder el estilo navideño</div>
+            <button type="button" id="ios-snow-motion-btn" onclick="if (window.GigChristmasSnow) { window.GigChristmasSnow.requestMotionPermission(true); this.textContent='✓ Giroscopio activado'; }" style="display: none; margin-top: 6px; background: rgba(56,189,248,0.14); color: #0284c7; border: 1px solid rgba(56,189,248,0.35); border-radius: 8px; padding: 4px 10px; font-size: 0.74rem; font-weight: 700; cursor: pointer;">
+              📱 Activar inclinación en iPhone
+            </button>
           </div>
+          <script>
+            if (typeof window.DeviceOrientationEvent !== 'undefined' && typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+              var _mBtn = document.getElementById('ios-snow-motion-btn');
+              if (_mBtn && (!window.GigChristmasSnow || !window.GigChristmasSnow.orientationAttached)) {
+                _mBtn.style.display = 'inline-block';
+              }
+            }
+          </script>
         </div>
         <label style="position: relative; display: inline-block; width: 44px; height: 24px; margin: 0; cursor: pointer; flex-shrink: 0;">
           <input type="checkbox" id="theme-snow-toggle" onchange="toggleCustomizerSnow(this.checked)" style="opacity: 0; width: 0; height: 0;">
