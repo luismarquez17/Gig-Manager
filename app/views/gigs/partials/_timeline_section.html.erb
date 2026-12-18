@@ -1,5 +1,5 @@
 <%# --- CRONOGRAMAS Y AGENDAS TÉCNICAS (CLIENTE Y MÚSICOS) --- %>
-<% if current_user.musician? %>
+<% if current_user.musician? && !current_user.leader? && !current_user.superadmin? %>
   <%# --- CRONOGRAMA PARA EL MÚSICO --- %>
   <div style="background: white; padding: 25px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid #e2e8f0; margin-bottom: 30px;">
     <h3 style="margin: 0 0 15px 0; color: #1e293b; font-size: 1.25em; font-weight: 800; display: flex; align-items: gap: 10px;">

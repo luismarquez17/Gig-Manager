@@ -197,7 +197,7 @@
       <span class="gig-qn-tooltip">Cronograma</span>
     </button>
 
-    <% if module_enabled?(:inventory) && !current_user.musician? %>
+    <% if module_enabled?(:inventory) && (current_user.leader? || current_user.staff? || current_user.superadmin?) %>
       <button type="button" class="gig-qn-btn" data-target="gig-sec-inventory" title="Checklist de Equipos">
         <span>✅</span>
         <span class="gig-qn-tooltip">Equipos</span>

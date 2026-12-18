@@ -10,6 +10,37 @@ class ItemsController < ApplicationController
 
     # Eager-load physical units & active scans for live status pills without N+1 queries
     @items = @items.includes(:inventory_items).order(category: :asc, name: :asc)
+    @upcoming_gigs = current_company.gigs.includes(:client).where("date >= ?", Date.today - 1.day).order(date: :asc).limit(30)
+  end
+
+  def assign_to_gig
+    gig = current_company.gigs.find(params[:gig_id])
+    quantities = params[:quantities]&.to_unsafe_h || {}
+    assigned_count = 0
+
+    ActiveRecord::Base.transaction do
+      quantities.each do |item_id, raw_qty|
+        qty = raw_qty.to_i
+        next if qty <= 0
+
+        item = current_company.items.find_by(id: item_id)
+        next unless item
+
+        gig_item = gig.gig_items.find_or_initialize_by(item_id: item.id)
+        gig_item.quantity = gig_item.new_record? ? qty : (gig_item.quantity.to_i + qty)
+        gig_item.save!
+        assigned_count += 1
+      end
+    end
+
+    if assigned_count > 0
+      redirect_to gig_path(gig, anchor: "inventory-checklist"),
+                  notice: "✅ Se asignaron #{assigned_count} equipo(s) al checklist de #{gig.client_display_name} (#{gig.date&.strftime('%d/%m/%Y')})."
+    else
+      redirect_to items_path, alert: "⚠️ Selecciona al menos 1 equipo con cantidad mayor a 0 para asignar al evento."
+    end
+  rescue ActiveRecord::RecordNotFound
+    redirect_to items_path, alert: "⚠️ No se encontró el evento seleccionado."
   end
 
   def qr_labels

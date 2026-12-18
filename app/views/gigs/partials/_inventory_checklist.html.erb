@@ -1,5 +1,5 @@
-<%# --- CHECKLIST DE INVENTARIO (solo si el módulo de inventario está activo y no es músico) --- %>
-<% if module_enabled?(:inventory) && !current_user.musician? %>
+<%# --- CHECKLIST DE INVENTARIO (visible para Líder, Staff y Superadmin) --- %>
+<% if module_enabled?(:inventory) && (current_user.leader? || current_user.staff? || current_user.superadmin?) %>
   <div id="inventory-checklist" class="checklist-panel" style="background: white; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid #e2e8f0; overflow: hidden; margin-bottom: 50px;">
 
     <%# CABECERA CHECKLIST %>

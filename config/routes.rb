@@ -211,6 +211,7 @@ Rails.application.routes.draw do
   resources :items do
     collection do
       get :qr_labels
+      post :assign_to_gig
     end
     member do
       get :qr_labels
