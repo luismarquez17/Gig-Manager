@@ -14,7 +14,7 @@
 
 <canvas id="gig-christmas-snow"
         aria-hidden="true"
-        style="position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9990; display: block;"></canvas>
+        style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9990; display: block;"></canvas>
 
 <script>
   (function() {
@@ -75,7 +75,7 @@
         bins[i] = 1.5 + Math.sin(i * 0.25) * 0.8;
       }
       state.driftBins = bins;
-      state.maxDriftHeight = w < 768 ? 14 : 20;
+      state.maxDriftHeight = w < 768 ? 22 : 28;
     }
 
     function createFlake(w, h, startAtTop) {
@@ -197,17 +197,29 @@
     function attachOrientationListener() {
       if (state.orientationAttached) return;
       if (typeof window.DeviceOrientationEvent === 'undefined') return;
-      // En iOS 13+ requiere permiso explícito en interacción del usuario; en Android/otros funciona directo
-      if (typeof window.DeviceOrientationEvent.requestPermission !== 'function') {
+      // En iOS 13+ requiere permiso explícito dentro de un toque/clic del usuario
+      if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+        if (!state.gestureHooked) {
+          state.gestureHooked = true;
+          var onFirstGesture = function() {
+            document.removeEventListener('touchend', onFirstGesture);
+            document.removeEventListener('click', onFirstGesture);
+            requestMotionPermissionIfNeeded();
+          };
+          document.addEventListener('touchend', onFirstGesture, { passive: true });
+          document.addEventListener('click', onFirstGesture, { passive: true });
+        }
+      } else {
         window.addEventListener('deviceorientation', handleOrientation, { passive: true });
         state.orientationAttached = true;
       }
     }
 
     function requestMotionPermissionIfNeeded() {
-      if (state.orientationAttached) return;
+      if (state.orientationAttached || state.permissionRequested) return;
       if (typeof window.DeviceOrientationEvent !== 'undefined' &&
           typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+        state.permissionRequested = true;
         window.DeviceOrientationEvent.requestPermission()
           .then(function(permissionState) {
             if (permissionState === 'granted') {
@@ -215,7 +227,9 @@
               state.orientationAttached = true;
             }
           })
-          .catch(function() {});
+          .catch(function() {
+            state.permissionRequested = false;
+          });
       }
     }
 
@@ -269,11 +283,27 @@
       var light = isLightSurface();
       tick += 0.016;
 
-      // 1. Dibujar capa acumulada al fondo
+      // 1. Deslizar suavemente la nieve acumulada al inclinar el teléfono y dibujarla
+      var bins = state.driftBins;
+      if (bins && bins.length > 2 && Math.abs(state.tiltX) > 0.15) {
+        var shiftRate = Math.min(0.08, Math.abs(state.tiltX) * 0.045);
+        if (state.tiltX > 0) {
+          for (var b = bins.length - 2; b >= 0; b--) {
+            var moveR = Math.max(0, (bins[b] - 1.2) * shiftRate);
+            bins[b] -= moveR;
+            bins[b + 1] = Math.min(state.maxDriftHeight, bins[b + 1] + moveR);
+          }
+        } else {
+          for (var b2 = 1; b2 < bins.length; b2++) {
+            var moveL = Math.max(0, (bins[b2] - 1.2) * shiftRate);
+            bins[b2] -= moveL;
+            bins[b2 - 1] = Math.min(state.maxDriftHeight, bins[b2 - 1] + moveL);
+          }
+        }
+      }
       drawDriftLayer(ctx, w, h, light);
 
       // 2. Actualizar y dibujar copos cayendo
-      var bins = state.driftBins;
       for (var i = 0; i < state.flakes.length; i++) {
         var f = state.flakes[i];
         var windFromTilt = state.tiltX * 2.8 * f.depth;
