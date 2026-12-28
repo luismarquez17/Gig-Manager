@@ -879,8 +879,8 @@
         <div id="reconcile-diff-summary" style="background: var(--bg-card-subtle); border-radius: 8px; padding: 8px 12px; font-size: 0.86em;"></div>
 
         <div>
-          <label style="display: block; font-size: 0.84em; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">¿En qué evento se originó esta diferencia? *</label>
-          <%= select_tag :gig_id, options_for_select(selectable_gigs.map { |g| ["#{g.date&.strftime('%d/%m/%Y') || 'Sin fecha'} — #{g.location.presence || "Evento ##{g.id}"} (Acordado: $#{sprintf('%.2f', g.amount)} | Pend: $#{sprintf('%.2f', g.remaining_amount)})", g.id] }), required: true, style: "width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-main); font-size: 0.88em; box-sizing: border-box;" %>
+          <label style="display: block; font-size: 0.84em; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Evento donde aplicar la diferencia (opcional)</label>
+          <%= select_tag :gig_id, options_for_select([["⚡ Automático (cascada / último evento pasado)", ""]] + selectable_gigs.map { |g| ["#{g.date&.strftime('%d/%m/%Y') || 'Sin fecha'} — #{g.location.presence || "Evento ##{g.id}"} (Acordado: $#{sprintf('%.2f', g.amount)} | Pend: $#{sprintf('%.2f', g.remaining_amount)})", g.id] }), style: "width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-main); font-size: 0.88em; box-sizing: border-box;" %>
         </div>
 
         <div id="reconcile-negative-options" style="display: none; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 10px; padding: 10px 12px;">
@@ -906,14 +906,14 @@
             <%= text_field_tag :reference_number, nil, placeholder: "Ej: Ref #48219 o Acuerdo WhatsApp", style: "width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-main); box-sizing: border-box;" %>
           </div>
           <div>
-            <label style="display: block; font-size: 0.84em; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Motivo del Cuadre (Obligatorio para Auditoría) *</label>
-            <%= text_area_tag :reason, nil, required: true, minlength: 4, rows: 2, placeholder: "Ej: Faltaba sumar $50 de sonido extra en el show del sábado / Cliente había abonado $50 en efectivo...", style: "width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-main); box-sizing: border-box;" %>
+            <label style="display: block; font-size: 0.84em; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Motivo del ajuste (opcional)</label>
+            <%= text_area_tag :reason, nil, rows: 2, placeholder: "Ej: Ajuste manual de saldo / Faltaba sumar $50 / Cliente había abonado en efectivo...", style: "width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-main); box-sizing: border-box;" %>
           </div>
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 8px; border-top: 1px solid var(--border-color);">
           <button type="button" onclick="closeReconcileAccountModal()" style="background: var(--bg-card-subtle); color: var(--text-muted); border: 1px solid var(--border-color); padding: 9px 16px; border-radius: 10px; font-weight: 700; cursor: pointer;">Cancelar</button>
-          <%= f.submit "Aplicar Cuadre Auditado", class: "btn-main btn-primary-custom", style: "border: none; padding: 9px 18px; border-radius: 10px; font-weight: 800; cursor: pointer;" %>
+          <%= f.submit "✅ Guardar Nuevo Saldo", class: "btn-main btn-primary-custom", style: "border: none; padding: 9px 18px; border-radius: 10px; font-weight: 800; cursor: pointer;" %>
         </div>
       <% end %>
     </div>
