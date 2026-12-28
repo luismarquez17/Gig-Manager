@@ -563,6 +563,58 @@
     <% end %>
   </div>
 
+  <%# --- HISTORIAL DE CAMBIOS DE SALDO DEL DEUDOR --- %>
+  <% if @client_balance_logs.present? && @client_balance_logs.any? %>
+    <div class="custom-card" style="padding: 20px 24px; margin-bottom: 30px; border-radius: 16px;">
+      <h3 style="margin: 0 0 14px 0; color: var(--text-heading); font-size: 1.08em; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+        <span>📋</span> Movimientos de Saldo del Deudor (<%= @client_balance_logs.size %>)
+      </h3>
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.88em;">
+          <thead>
+            <tr style="background: var(--bg-card-subtle); color: var(--text-muted);">
+              <th style="padding: 9px 12px;">Fecha / Hora</th>
+              <th style="padding: 9px 12px;">Realizado por</th>
+              <th style="padding: 9px 12px; text-align: right;">Monto Anterior</th>
+              <th style="padding: 9px 12px; text-align: right;">Nuevo Monto</th>
+              <th style="padding: 9px 12px; text-align: right;">Variación</th>
+              <th style="padding: 9px 12px;">Datos / Motivo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @client_balance_logs.each do |log| %>
+              <%
+                before_amt = log.amount_before.to_f
+                after_amt = log.amount_after.to_f
+                delta = (after_amt - before_amt).round(2)
+              %>
+              <tr style="border-bottom: 1px solid var(--border-subtle);">
+                <td style="padding: 10px 12px; color: var(--text-main); white-space: nowrap;">
+                  <%= log.created_at.strftime('%d/%m/%Y %I:%M %p') %>
+                </td>
+                <td style="padding: 10px 12px; font-weight: 700; color: var(--text-heading);">
+                  <%= log.user&.display_name || 'Sistema' %>
+                </td>
+                <td style="padding: 10px 12px; text-align: right; color: var(--text-muted); font-weight: 700;">
+                  $<%= number_with_precision(before_amt, precision: 2) %>
+                </td>
+                <td style="padding: 10px 12px; text-align: right; color: var(--text-heading); font-weight: 800;">
+                  $<%= number_with_precision(after_amt, precision: 2) %>
+                </td>
+                <td style="padding: 10px 12px; text-align: right; font-weight: 800; color: <%= delta >= 0 ? '#ef4444' : '#10b981' %>;">
+                  <%= delta >= 0 ? "+$#{number_with_precision(delta, precision: 2)}" : "-$#{number_with_precision(delta.abs, precision: 2)}" %>
+                </td>
+                <td style="padding: 10px 12px; color: var(--text-muted);">
+                  <%= log.reason.presence || 'Ajuste de saldo' %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% end %>
+
   <%# --- HISTORIAL RECIENTE DE PAGOS RECIBIDOS DE ESTE CLIENTE --- %>
   <% if @recent_payments.any? %>
     <div class="custom-card" style="padding: 24px; margin-bottom: 30px; border-radius: 16px;">
@@ -805,62 +857,28 @@
     
     <div style="padding: 18px 22px; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; position: sticky; top: 0; z-index: 2;">
       <div>
-        <h3 style="margin: 0; font-size: 1.15em; font-weight: 800;">⚖️ Cuadrar Cuenta — <%= @client.name %></h3>
-        <p style="margin: 4px 0 0 0; font-size: 0.8em; color: #94a3b8;">Compara el saldo real contra todos los eventos pasados y detecta por qué hay diferencia.</p>
+        <h3 style="margin: 0; font-size: 1.15em; font-weight: 800;">⚖️ Modificar Saldo — <%= @client.name %></h3>
+        <p style="margin: 3px 0 0 0; font-size: 0.8em; color: #94a3b8;">El cambio quedará registrado con el monto anterior y sus datos.</p>
       </div>
       <button type="button" onclick="closeReconcileAccountModal()" style="background: rgba(255,255,255,0.12); color: white; border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-weight: 800; flex-shrink: 0;">✕</button>
     </div>
 
-    <div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 16px;">
+    <div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 14px;">
 
-      <%# 1. DIAGNÓSTICO DE POR QUÉ NO CUADRA %>
-      <div style="background: var(--bg-card-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 14px;">
-        <div style="font-size: 0.8em; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 8px;">
-          🔍 Diagnóstico: ¿Por qué la app dice $<%= number_with_precision(@total_debt, precision: 2) %>?
-        </div>
-
-        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 0.85em;">
+      <% if @pending_approval_payments.any? || @future_unpaid_gigs.any? %>
+        <div style="background: var(--bg-card-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 0.82em;">
           <% if @pending_approval_payments.any? %>
             <div style="color: #f59e0b; font-weight: 700;">
-              ⏳ Hay <strong>$<%= number_with_precision(@pending_approval_payments.sum(&:amount), precision: 2) %></strong> en <%= @pending_approval_payments.size %> pago(s) <strong>por aprobar</strong> (todavía no se restan de la deuda).
+              ⏳ $<%= number_with_precision(@pending_approval_payments.sum(&:amount), precision: 2) %> en pagos por aprobar
             </div>
           <% end %>
-
           <% if @future_unpaid_gigs.any? %>
             <div style="color: #38bdf8; font-weight: 700;">
-              🗓️ Hay <strong>$<%= number_with_precision(@future_unpaid_gigs.sum { |g| g.remaining_amount.to_f }, precision: 2) %></strong> en <%= @future_unpaid_gigs.size %> evento(s) <strong>hoy o futuros</strong> (no se suman aquí porque aún no han pasado).
-            </div>
-          <% end %>
-
-          <% if unverified_payments_diag.any? %>
-            <div style="color: #fbbf24; font-weight: 700;">
-              ⚠️ Hay <strong><%= unverified_payments_diag.size %></strong> abono(s) sin referencia ni foto de comprobante adjunta.
-            </div>
-          <% end %>
-
-          <% if @pending_approval_payments.empty? && @future_unpaid_gigs.empty? && unverified_payments_diag.empty? %>
-            <div style="color: var(--text-muted);">
-              ✓ No hay pagos pendientes por aprobar ni eventos futuros con saldo. Revisa el detalle de eventos abajo:
+              🗓️ $<%= number_with_precision(@future_unpaid_gigs.sum { |g| g.remaining_amount.to_f }, precision: 2) %> en eventos futuros/hoy (no sumados)
             </div>
           <% end %>
         </div>
-
-        <% if past_gigs_for_diag.any? %>
-          <div style="margin-top: 10px; max-height: 150px; overflow-y: auto; border-top: 1px solid var(--border-color); padding-top: 8px; display: flex; flex-direction: column; gap: 4px;">
-            <% past_gigs_for_diag.each do |pg| %>
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.8em; padding: 4px 6px; border-radius: 6px; background: var(--bg-card);">
-                <span style="color: var(--text-main); font-weight: 600;">
-                  📅 <%= pg.date.strftime('%d/%m/%Y') %> · <%= truncate(pg.location.presence || "Evento ##{pg.id}", length: 28) %>
-                </span>
-                <span style="color: var(--text-muted); white-space: nowrap;">
-                  Acordado $<%= number_with_precision(pg.amount, precision: 2) %> − Pagado $<%= number_with_precision(pg.total_received, precision: 2) %> =
-                  <strong style="color: <%= pg.remaining_amount.to_f > 0 ? '#ef4444' : '#10b981' %>;">$<%= number_with_precision(pg.remaining_amount, precision: 2) %></strong>
-                </span>
-              </div>
-            <% end %>
-          </div>
-        <% end %>
-      </div>
+      <% end %>
 
       <%# 2. FORMULARIO DE CUADRE AUDITADO %>
       <%= form_with url: reconcile_account_client_path(@client), method: :post, local: true, multipart: true, style: "display: flex; flex-direction: column; gap: 12px;" do |f| %>

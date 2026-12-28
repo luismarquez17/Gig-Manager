@@ -112,6 +112,11 @@ class ClientsController < ApplicationController
       auditable_type: 'Gig',
       auditable_id: @unpaid_gigs.map(&:id)
     ).recent_first.group_by(&:auditable_id)
+    @client_balance_logs = FinancialAuditLog.where(
+      company_id: current_company.id,
+      auditable_type: 'Client',
+      auditable_id: @client.id
+    ).recent_first.limit(15)
     @future_unpaid_gigs = @all_gigs.select { |g| (g.date.blank? || g.date >= Date.today) && g.remaining_amount.to_f > 0 }
     @rate_info = (current_company&.exchange_rate_details rescue nil) || (ExchangeRateService.today_rate_info rescue nil)
   end
@@ -177,10 +182,10 @@ class ClientsController < ApplicationController
           company: current_company,
           user: current_user,
           action: 'updated',
-          auditable_type: 'Gig',
-          auditable_id: target_gig.id,
-          amount_before: old_amount,
-          amount_after: new_amount,
+          auditable_type: 'Client',
+          auditable_id: @client.id,
+          amount_before: current_app_debt,
+          amount_after: target_real_debt,
           currency: target_gig.currency.presence || 'USD',
           reason: "#{reason}#{ref_str}",
           details: {
@@ -190,6 +195,8 @@ class ClientsController < ApplicationController
             old_gig_amount: old_amount,
             new_gig_amount: new_amount,
             diff: diff,
+            gig_id: target_gig.id,
+            reference_number: reference_number,
             client_id: @client.id,
             client_name: @client.name
           },
@@ -197,7 +204,7 @@ class ClientsController < ApplicationController
         )
       end
 
-      redirect_to debt_client_path(@client), notice: "✅ Saldo actualizado a $#{sprintf('%.2f', target_real_debt)} USD (+$#{sprintf('%.2f', diff)})."
+      redirect_to debt_client_path(@client), notice: "✅ Saldo actualizado de $#{sprintf('%.2f', current_app_debt)} a $#{sprintf('%.2f', target_real_debt)} USD."
     else
       # diff < 0: distribuir automáticamente la reducción en el show elegido y/o en cascada sin límites
       remaining_to_reduce = diff.abs.round(2)
@@ -274,9 +281,33 @@ class ClientsController < ApplicationController
             remaining_to_reduce = (remaining_to_reduce - allocation).round(2)
           end
         end
+
+        FinancialAuditLog.create!(
+          company: current_company,
+          user: current_user,
+          action: 'updated',
+          auditable_type: 'Client',
+          auditable_id: @client.id,
+          amount_before: current_app_debt,
+          amount_after: target_real_debt,
+          currency: 'USD',
+          reason: "#{reason}#{ref_str}",
+          details: {
+            source: 'client_account_reconciliation',
+            app_debt_before: current_app_debt,
+            target_real_debt: target_real_debt,
+            diff: diff,
+            mode: params[:negative_mode].presence || 'payment',
+            payment_method: params[:payment_method].presence,
+            reference_number: reference_number,
+            client_id: @client.id,
+            client_name: @client.name
+          },
+          ip_address: request.remote_ip
+        )
       end
 
-      redirect_to debt_client_path(@client), notice: "✅ Saldo actualizado a $#{sprintf('%.2f', target_real_debt)} USD (-$#{sprintf('%.2f', diff.abs)})."
+      redirect_to debt_client_path(@client), notice: "✅ Saldo actualizado de $#{sprintf('%.2f', current_app_debt)} a $#{sprintf('%.2f', target_real_debt)} USD."
     end
   rescue StandardError => e
     Rails.logger.error("[ClientsController#reconcile_account] Error: #{e.message}")
