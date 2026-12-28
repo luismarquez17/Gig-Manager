@@ -3,16 +3,25 @@ class ClientsController < ApplicationController
   before_action -> { require_module!(:clients_crm) }
 
   def index
-    @clients = current_company.clients.includes(gigs: :gig_payments)
+    @clients = current_company.clients.includes(:gigs)
 
     # Métricas globales de deuda únicamente sobre eventos que ya pasaron (date < hoy)
-    past_unpaid_gigs = current_company.gigs
-                                      .where('gigs.date IS NOT NULL AND gigs.date < ?', Date.today)
-                                      .where('gigs.amount > COALESCE((SELECT SUM(gp.amount) FROM gig_payments gp WHERE gp.gig_id = gigs.id), 0)')
-                                      .includes(:gig_payments)
+    past_gig_amounts = current_company.gigs
+                                      .where('gigs.date IS NOT NULL AND gigs.date < ?', Date.current)
+                                      .pluck(:id, :client_id, :amount)
+    past_paid_by_gig = past_gig_amounts.any? ? GigPayment.approved.where(gig_id: past_gig_amounts.map(&:first)).group(:gig_id).sum(:amount) : {}
 
-    @total_debt_global = past_unpaid_gigs.sum { |g| g.remaining_amount.to_f }
-    @debtors_count = past_unpaid_gigs.map(&:client_id).compact.uniq.size
+    @total_debt_global = 0.0
+    debtor_ids = {}
+    past_gig_amounts.each do |gid, cid, amt|
+      rem = amt.to_f - past_paid_by_gig[gid].to_f
+      if rem > 0.01
+        @total_debt_global += rem
+        debtor_ids[cid] = true if cid.present?
+      end
+    end
+    @total_debt_global = @total_debt_global.round(2)
+    @debtors_count = debtor_ids.size
 
     if params[:query].present?
       terms = params[:query].split(/\s+/)
@@ -28,33 +37,60 @@ class ClientsController < ApplicationController
     end
 
     if params[:has_debt] == "true"
-      @clients = @clients.to_a.select(&:has_debt?)
+      @clients = @clients.to_a
+      preload_lightweight_payments_for_clients(@clients)
+      @clients = @clients.select(&:has_debt?)
     end
 
     if params[:sort] == "deuda_desc"
-      @clients = @clients.to_a.sort_by { |c| -c.total_debt }
+      @clients = @clients.to_a
+      preload_lightweight_payments_for_clients(@clients)
+      @clients = @clients.sort_by { |c| -c.total_debt }
     elsif params[:sort] == "presupuesto_desc" || params[:sort] == "presupuesto_asc"
       direction = params[:sort] == "presupuesto_desc" ? "DESC" : "ASC"
-      @clients = @clients.left_joins(:gigs)
-                         .group("clients.id")
-                         .order(Arel.sql("COALESCE(SUM(gigs.amount), 0) #{direction}"))
+      if @clients.is_a?(Array)
+        @clients = @clients.sort_by { |c| (direction == "DESC" ? -1 : 1) * c.gigs.sum { |g| g.amount.to_f } }
+      else
+        @clients = @clients.left_joins(:gigs)
+                           .group("clients.id")
+                           .order(Arel.sql("COALESCE(SUM(gigs.amount), 0) #{direction}")).to_a
+        preload_lightweight_payments_for_clients(@clients)
+      end
     elsif params[:sort] == "antiguedad_asc"
-      @clients = @clients.order(created_at: :asc)
+      if @clients.is_a?(Array)
+        @clients = @clients.sort_by { |c| c.created_at.to_i }
+      else
+        @clients = @clients.order(created_at: :asc).to_a
+        preload_lightweight_payments_for_clients(@clients)
+      end
     else
-      @clients = @clients.is_a?(Array) ? @clients.sort_by { |c| -c.created_at.to_i } : @clients.order(created_at: :desc)
+      if @clients.is_a?(Array)
+        @clients = @clients.sort_by { |c| -c.created_at.to_i }
+      else
+        @clients = @clients.order(created_at: :desc).to_a
+        preload_lightweight_payments_for_clients(@clients)
+      end
     end
   end
 
   def debts
-    all_clients = current_company.clients.includes(gigs: :gig_payments)
+    all_clients = current_company.clients.includes(:gigs).to_a
+    preload_lightweight_payments_for_clients(all_clients)
 
     # Solo eventos cuya fecha ya pasó y tienen saldo pendiente (nunca eventos futuros)
     unpaid_gigs_scope = current_company.gigs
-                                       .includes(:client, :gig_payments)
-                                       .where('gigs.date IS NOT NULL AND gigs.date < ?', Date.today)
+                                       .includes(:client)
+                                       .where('gigs.date IS NOT NULL AND gigs.date < ?', Date.current)
                                        .where(
                                          'gigs.amount > COALESCE((SELECT SUM(gp.amount) FROM gig_payments gp WHERE gp.gig_id = gigs.id), 0)'
-                                       )
+                                       ).to_a
+    if unpaid_gigs_scope.any?
+      ActiveRecord::Associations::Preloader.new(
+        records: unpaid_gigs_scope,
+        associations: :gig_payments,
+        scope: GigPayment.without_receipt_image
+      ).call
+    end
 
     @expired_unpaid_gigs       = unpaid_gigs_scope.to_a.select { |g| g.remaining_amount.to_f > 0 }
     @total_debt_global         = @expired_unpaid_gigs.sum { |g| g.remaining_amount.to_f }
@@ -488,6 +524,16 @@ class ClientsController < ApplicationController
   end
 
   private
+
+  def preload_lightweight_payments_for_clients(clients_list)
+    gigs = clients_list.flat_map(&:gigs)
+    return if gigs.empty?
+    ActiveRecord::Associations::Preloader.new(
+      records: gigs,
+      associations: :gig_payments,
+      scope: GigPayment.without_receipt_image
+    ).call
+  end
 
   def client_params
     params.require(:client).permit(

@@ -30,7 +30,7 @@ class GigsController < ApplicationController
 
   def index
     # 1. Unimos la tabla de clientes para poder buscar y filtrar dentro de la empresa
-    @gigs = current_company.gigs.left_joins(:client).includes(:client, staff_assignments: :user)
+    @gigs = current_company.gigs.left_joins(:client).includes(:client, :staff_assignments)
 
     # 2. Buscador inteligente por nombre de cliente, teléfono, correo, ubicación o detalles del toque
     if params[:query].present?
@@ -95,13 +95,21 @@ class GigsController < ApplicationController
     gig_ids = @gigs.map(&:id)
     @total_usd = GigPayment.where(gig_id: gig_ids).sum(:amount).to_f
 
-    # Precargamos gig_payments excluyendo receipt_image_base64 para evitar picos de RAM en el listado
+    # Precargamos gig_payments sin receipt_image_base64 y usuarios sin avatar_base64 para evitar picos de RAM
     if @gigs.any?
       ActiveRecord::Associations::Preloader.new(
         records: @gigs,
         associations: :gig_payments,
         scope: GigPayment.without_receipt_image
       ).call
+      all_assignments = @gigs.flat_map(&:staff_assignments)
+      if all_assignments.any?
+        ActiveRecord::Associations::Preloader.new(
+          records: all_assignments,
+          associations: :user,
+          scope: User.without_avatar_base64
+        ).call
+      end
     end
   end
 
@@ -123,7 +131,7 @@ class GigsController < ApplicationController
 
   # Show gigs assigned to current staff member
   def my
-    @gigs = current_user.assigned_gigs.order(date: :asc)
+    @gigs = current_user.assigned_gigs.includes(:client).order(date: :asc)
 
     gig_ids = @gigs.pluck(:id)
     @pending_gig_items = GigItem.where(gig_id: gig_ids).where(loaded_quantity: 0)
@@ -157,7 +165,7 @@ class GigsController < ApplicationController
         @gig.amount = @quote.amount
         @gig.currency = @quote.currency
         @gig.location = @quote.event_location
-        @gig.date = @quote.event_date || Date.today
+        @gig.date = @quote.event_date || Date.current
         @gig.start_time = @quote.start_time
         @gig.end_time = @quote.end_time
         @gig.details = @quote.details

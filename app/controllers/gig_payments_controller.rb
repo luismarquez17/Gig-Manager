@@ -12,20 +12,33 @@ class GigPaymentsController < ApplicationController
       @payment_status = @gig.payment_status
       @remaining_amount = @gig.remaining_amount
     else
-      @payments = GigPayment.joins(:gig).where(gigs: { company_id: current_company.id }).includes(gig: :client).order(date_paid: :desc)
+      @payments = GigPayment.without_receipt_image.joins(:gig).where(gigs: { company_id: current_company.id }).includes(gig: :client).order(date_paid: :desc)
       received_by_gig = GigPayment.joins(:gig).where(gigs: { company_id: current_company.id }).approved.group(:gig_id).sum(:amount)
-      @unpaid_gigs = current_company.gigs.includes(:client, :gig_payments).select { |g| (received_by_gig[g.id] || 0).to_f < g.amount.to_f }
+      all_company_gigs = current_company.gigs.includes(:client).to_a
 
+      @unpaid_gigs = []
       @payment_status_counts = { paid: 0, partial: 0, unpaid: 0 }
-      current_company.gigs.find_each do |gig|
-        status = if (received_by_gig[gig.id] || 0).to_f.zero?
+      all_company_gigs.each do |gig|
+        paid_amt = (received_by_gig[gig.id] || 0).to_f
+        if paid_amt < gig.amount.to_f
+          @unpaid_gigs << gig
+        end
+        status = if paid_amt.zero?
                    :unpaid
-                 elsif (gig.amount.to_f - (received_by_gig[gig.id] || 0).to_f).positive?
+                 elsif (gig.amount.to_f - paid_amt).positive?
                    :partial
                  else
                    :paid
                  end
         @payment_status_counts[status] += 1
+      end
+
+      if @unpaid_gigs.any?
+        ActiveRecord::Associations::Preloader.new(
+          records: @unpaid_gigs,
+          associations: :gig_payments,
+          scope: GigPayment.without_receipt_image
+        ).call
       end
     end
   end
