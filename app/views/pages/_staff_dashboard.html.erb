@@ -51,6 +51,7 @@
               <p style="margin: 0 0 8px 0; color: #475569; font-weight: 700;"><%= @items_to_load_count %> unidades por cargar en tus próximos eventos</p>
               <ul style="margin: 6px 0 0 16px; color: #64748b;">
                 <% @pending_gig_items.limit(6).each do |gi| %>
+                  <% next unless gi.item && gi.gig %>
                   <li><strong><%= gi.item.name %></strong> — <%= gi.quantity %> (Evento: <%= link_to gi.gig.client&.name || 'cliente', gig_path(gi.gig) %>)</li>
                 <% end %>
               </ul>

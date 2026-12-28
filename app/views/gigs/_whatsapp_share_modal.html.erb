@@ -1,7 +1,11 @@
 <%# --- MODAL: CENTRO DE MENSAJES RÁPIDOS WHATSAPP (VIP) --- %>
 <%
   modal_id = "whatsapp-share-modal-#{gig.id}"
-  portal_url = public_portal_url(token: gig.portal_token)
+  portal_url = if gig.portal_token.present?
+                 (public_portal_url(token: gig.portal_token, host: request.host_with_port) rescue public_portal_path(token: gig.portal_token))
+               else
+                 ""
+               end
   client_phone = gig.client&.formatted_phone_for_whatsapp.presence
 
   # Plantillas generadas

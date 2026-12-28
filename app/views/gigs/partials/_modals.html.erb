@@ -1,6 +1,8 @@
 <%# --- MODALES PARA WHATSAPP --- %>
 <%= render 'gigs/flashcard_modal', gig: @gig %>
-<%= render 'gigs/whatsapp_share_modal', gig: @gig %>
+<% if current_user.leader? || current_user.superadmin? %>
+  <%= render 'gigs/whatsapp_share_modal', gig: @gig %>
+<% end %>
 
 <% if current_user.leader? %>
   <%# --- MODAL RÁPIDO PARA AJUSTAR PRECIO GENERAL DEL EVENTO --- %>
