@@ -1,7 +1,8 @@
 <%# --- GIG IA COPILOT MOBILE-FIRST CHAT WIDGET (GOOGLE GEMINI) --- %>
-<% if user_signed_in? && (current_user.superadmin? || (current_user.leader? && module_enabled?(:ai_copilot))) %>
+<% if user_signed_in? && (current_user.superadmin? || ((current_user.leader? || current_user.staff? || current_user.musician?) && module_enabled?(:ai_copilot))) %>
   <%
     is_gero = current_company.present? && (current_company.name.to_s.downcase.include?('gero') || current_company.slug.to_s.downcase.include?('gero'))
+    is_leader_user = current_user.leader? || current_user.superadmin?
     theme_gradient = is_gero ? 'linear-gradient(135deg, #d4af37, #f59e0b)' : 'linear-gradient(135deg, #2563eb, #06b6d4)'
     theme_shadow = is_gero ? 'rgba(212, 175, 55, 0.4)' : 'rgba(37, 99, 235, 0.35)'
     theme_accent = is_gero ? '#d4af37' : '#2563eb'
@@ -134,39 +135,56 @@
       %>
       <div class="gigai-quick-pills-bar">
         <div class="gigai-quick-pills-track">
-          <% if pending_approvals_count.positive? %>
-            <button type="button" class="gigai-pill-btn gigai-pill-alert" data-action="click->ai-copilot#quickPrompt" data-prompt="Revisa las notificaciones y dime qué pagos o abonos tengo pendientes de autorizar">
-              <span class="gigai-pill-badge"><%= pending_approvals_count %></span>
-              <span>🔔 Autorizar Pagos</span>
+          <% if is_leader_user %>
+            <% if pending_approvals_count.positive? %>
+              <button type="button" class="gigai-pill-btn gigai-pill-alert" data-action="click->ai-copilot#quickPrompt" data-prompt="Revisa las notificaciones y dime qué pagos o abonos tengo pendientes de autorizar">
+                <span class="gigai-pill-badge"><%= pending_approvals_count %></span>
+                <span>🔔 Autorizar Pagos</span>
+              </button>
+            <% end %>
+            <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="Dame un reporte de este mes comparado con el anterior">
+              📈 Comparar con Mes Anterior
+            </button>
+            <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="¿Cómo está el inventario de equipos y qué tenemos disponible o dañado?">
+              📦 Inventario
+            </button>
+            <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="¿Qué equipos tenemos actualmente en el taller o en reparación?">
+              🛠️ Taller & Reparaciones
+            </button>
+            <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="Muéstrame los paquetes de shows y catálogo de upsells adicionales">
+              ✨ Paquetes & Upsells
+            </button>
+            <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="¿Cuánto dinero neto tengo en caja y qué cobros están pendientes?">
+              📊 Saldo en Caja
+            </button>
+            <button type="button" class="gigai-pill-btn gigai-pill-action" data-action="click->ai-copilot#runDiagnostic">
+              🩺 Diagnóstico Caja & Shows
+            </button>
+            <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="Anota un gasto de caja en efectivo de $20 por transporte">
+              💸 Anotar Gasto
+            </button>
+            <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="Agenda un show para este sábado con Carlos Pérez por $800 y anticipo de $200">
+              🎸 Agendar Show
+            </button>
+            <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="¿A qué músicos les debo dinero y cuánto?">
+              👥 Deudas Músicos
+            </button>
+          <% else %>
+            <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="¿Cuál es mi próximo evento asignado, a qué hora debo llegar y dónde queda?">
+              📅 Mi Próximo Evento
+            </button>
+            <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="¿Cuánto tengo pendiente por cobrar y cuáles son mis últimos pagos recibidos?">
+              💰 Mis Pagos y Saldo
+            </button>
+            <% if current_user.staff? %>
+              <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="¿Qué equipos o checklist tengo asignados para mi próximo evento?">
+                📦 Equipos del Evento
+              </button>
+            <% end %>
+            <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="Recuérdame el código de vestimenta, hora de llegada y notas de mis próximos shows">
+              👔 Vestimenta & Protocolo
             </button>
           <% end %>
-          <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="Dame un reporte de este mes comparado con el anterior">
-            📈 Comparar con Mes Anterior
-          </button>
-          <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="¿Cómo está el inventario de equipos y qué tenemos disponible o dañado?">
-            📦 Inventario
-          </button>
-          <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="¿Qué equipos tenemos actualmente en el taller o en reparación?">
-            🛠️ Taller & Reparaciones
-          </button>
-          <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="Muéstrame los paquetes de shows y catálogo de upsells adicionales">
-            ✨ Paquetes & Upsells
-          </button>
-          <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="¿Cuánto dinero neto tengo en caja y qué cobros están pendientes?">
-            📊 Saldo en Caja
-          </button>
-          <button type="button" class="gigai-pill-btn gigai-pill-action" data-action="click->ai-copilot#runDiagnostic">
-            🩺 Diagnóstico Caja & Shows
-          </button>
-          <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="Anota un gasto de caja en efectivo de $20 por transporte">
-            💸 Anotar Gasto
-          </button>
-          <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="Agenda un show para este sábado con Carlos Pérez por $800 y anticipo de $200">
-            🎸 Agendar Show
-          </button>
-          <button type="button" class="gigai-pill-btn" data-action="click->ai-copilot#quickPrompt" data-prompt="¿A qué músicos les debo dinero y cuánto?">
-            👥 Deudas Músicos
-          </button>
         </div>
       </div>
 

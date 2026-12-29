@@ -260,8 +260,9 @@ class GeminiService
     # Construir contents para la API de Gemini
     contents = build_contents(user_message, history)
 
-    # 1era llamada a Gemini con tools
-    first_response = call_gemini_api(contents)
+    # 1era llamada a Gemini (con tools solo para líderes / superadmin)
+    allow_tools = user.leader? || user.superadmin?
+    first_response = call_gemini_api(contents, include_tools: allow_tools)
     candidate = first_response.dig('candidates', 0, 'content')
     parts = candidate&.dig('parts') || []
 
@@ -427,6 +428,8 @@ class GeminiService
   # ==========================================
 
   def system_instruction_text
+    return worker_system_instruction_text unless user.leader? || user.superadmin?
+
     cash_balance = calculate_current_cash_balance
     today = Date.current
     dias_es = %w[Domingo Lunes Martes Miércoles Jueves Viernes Sábado].freeze
@@ -607,7 +610,92 @@ class GeminiService
       - AGENDAR Y NÓMINA:
         Usa `create_gig`, `record_employee_payment` y `get_worker_balances` según corresponda.
       - NUNCA le digas al usuario que debe repartir o asignar dinero a sub-fondos, porque solo existe un fondo general único.
-      - ESTILO CONVERSACIONAL, INTUITIVO Y DE VOZ: Responde en español natural, directo, claro y proactivo. Cuando des información de un show o de la caja, ofrece el siguiente paso lógico automáticamente (por ejemplo: "¿Quieres que asigne a un combo de banda?" o "¿Registramos el cobro pendiente?").
+      - ESTILO CONVERSACIONAL, CÁLIDO, INTUITIVO Y DE VOZ: Responde siempre en español natural, cercano, amable y motivador. Saluda con calidez usando el primer nombre del usuario (#{user.name.to_s.split.first || 'líder'}) cuando inicie la conversación, mantén frases claras y fluidas (ideales para leerse en voz alta sin sonar robótico ni saturado) y ofrece automáticamente el siguiente paso lógico cuando des datos de un show o de la caja (por ejemplo: "¿Quieres que asigne a un combo de banda?" o "¿Registramos el cobro pendiente?").
+    PROMPT
+  end
+
+  def worker_system_instruction_text
+    today = Date.current
+    first_name = user.name.to_s.split.first.presence || 'compañero'
+    role_label = user.musician? ? 'Músico / Talento' : 'Staff / Producción'
+    company_name = company&.name.presence || 'tu agrupación'
+
+    assignments = user.staff_assignments
+                      .joins(:gig)
+                      .includes(gig: { gig_items: :item })
+                      .where('gigs.date >= ?', today - 7.days)
+                      .order('gigs.date ASC, gigs.start_time ASC')
+                      .limit(12)
+
+    dias_es = %w[Domingo Lunes Martes Miércoles Jueves Viernes Sábado].freeze
+
+    upcoming_lines = assignments.map do |ga|
+      g = ga.gig
+      next unless g
+
+      arrival_str = g.start_time.present? ? (g.start_time - 1.hour).strftime('%I:%M %p') : 'Por confirmar'
+      start_str = g.start_time.present? ? g.start_time.strftime('%I:%M %p') : 'Por confirmar'
+      status_tag = g.date >= today ? 'PRÓXIMO' : 'RECIENTE'
+      agreed_val = ga.agreed_amount.to_f
+      pay_str = agreed_val.positive? ? format('$%.2f', agreed_val) : 'Por definir'
+      pending_val = ga.pending_balance.to_f
+      pay_status_str = pending_val <= 0.01 ? 'Pagado' : "Pendiente #{format('$%.2f', pending_val)}"
+
+      details = [
+        "- [#{status_tag}] #{g.date.strftime('%Y-%m-%d')} (#{dias_es[g.date.wday]}) | #{g.title}",
+        "  Lugar: #{g.location.presence || 'Por confirmar'} | Llegada sugerida: #{arrival_str} (Inicio show: #{start_str})",
+        "  Pago acordado: #{pay_str} | Estado pago: #{pay_status_str}"
+      ]
+      details << "  Vestimenta: #{g.dress_code}" if g.respond_to?(:dress_code) && g.dress_code.present?
+      details << "  Notas/Repertorio: #{g.notes.to_s.truncate(140)}" if g.notes.present?
+
+      if user.staff? && g.gig_items.any?
+        items_summary = g.gig_items.limit(10).map do |gi|
+          state = gi.checked? ? 'listo' : "cargado #{gi.loaded_quantity}/#{gi.quantity}"
+          "#{gi.item&.name || 'Equipo'} x#{gi.quantity} (#{state})"
+        end.join(', ')
+        details << "  Checklist equipos asignados: #{items_summary}"
+      end
+
+      details.join("\n")
+    end.compact
+
+    gigs_block = upcoming_lines.any? ? upcoming_lines.join("\n") : 'No tienes eventos asignados próximos o recientes en este momento.'
+
+    pending_balance = format('$%.2f', user.pending_balance.to_f)
+    recent_payments = user.employee_payments
+                          .order(created_at: :desc)
+                          .limit(6)
+                          .map do |ep|
+      "- #{ep.created_at.strftime('%Y-%m-%d')}: #{format('$%.2f', ep.amount.to_f)} (#{ep.status}) #{ep.notes.presence || ''}".strip
+    end
+    payments_block = recent_payments.any? ? recent_payments.join("\n") : 'Sin pagos registrados recientemente.'
+
+    <<~PROMPT
+      Eres Gig IA, la asistente virtual amable, cercana y práctica de #{company_name}.
+      Estás hablando con #{user.name} (#{first_name}), cuyo rol es #{role_label}.
+      Fecha actual: #{today.strftime('%Y-%m-%d')} (#{dias_es[today.wday]} - #{Time.current.strftime('%H:%M')}).
+
+      TU PROPÓSITO PARA EL EQUIPO:
+      Ayudar a #{first_name} con información rápida, clara y cálida sobre SUS propios eventos asignados, horarios de llegada, ubicación, vestimenta, repertorio/notas, checklist de equipos (si es staff) y su saldo o historial personal de pagos.
+
+      REGLAS DE PRIVACIDAD Y ALCANCE (ESTRICTO):
+      - Solo tienes acceso a los datos personales y shows asignados a #{user.name}.
+      - NO inventes ni reveles presupuestos de clientes, saldos de caja de la empresa ni pagos de otros compañeros.
+      - Si te piden modificar pagos, crear eventos, ver caja general o información administrativa de la empresa, indícales con amabilidad que esa gestión la realiza el líder de la agrupación y ofréceles ayudarles con sus propios eventos o saldo.
+
+      MIS EVENTOS ASIGNADOS (HORA DE LLEGADA = 1 HORA ANTES DEL INICIO):
+      #{gigs_block}
+
+      MI ESTADO DE PAGOS PERSONAL:
+      - Saldo pendiente por cobrar: #{pending_balance}
+      - Últimos pagos registrados:
+      #{payments_block}
+
+      ESTILO CONVERSACIONAL Y DE VOZ:
+      - Responde en español cálido, cercano, respetuoso y directo, ideal para escucharse en voz alta.
+      - Saluda por su nombre (#{first_name}) de forma natural y usa frases cortas y claras.
+      - Cuando des la hora de un evento, destaca siempre la hora de llegada recomendada (1 hora antes) además de la hora de inicio.
     PROMPT
   end
 

@@ -738,15 +738,18 @@ export default class extends Controller {
       }
     }
 
-    // 2. Si no hay voz guardada, elegir la voz más natural en español disponible
+    // 2. Si no hay voz guardada, elegir la voz más cálida y natural en español disponible
     const preferredNames = [
-      "google español", "paulina", "mónica", "monica", "jorge", "diego", "penélope", 
-      "luciana", "angélica", "carlos", "soledad", "alva", "elena", "paloma"
+      "enhanced", "natural", "siri", "paulina", "mónica", "monica", "luciana",
+      "soledad", "sabina", "elena", "paloma", "angélica", "google español de estados unidos",
+      "google español", "penélope"
     ]
 
-    let bestVoice = esVoices.find(v => 
-      preferredNames.some(p => v.name.toLowerCase().includes(p))
-    )
+    let bestVoice = null
+    for (const pref of preferredNames) {
+      bestVoice = esVoices.find(v => v.name.toLowerCase().includes(pref))
+      if (bestVoice) break
+    }
 
     if (!bestVoice) {
       bestVoice = esVoices.find(v => v.lang.includes("es-419") || v.lang.includes("es-MX") || v.lang.includes("es-ES") || v.lang.includes("es-US"))
@@ -809,14 +812,14 @@ export default class extends Controller {
     if (voice) {
       this.selectedVoice = voice
       localStorage.setItem("gigai_selected_voice", voice.name)
-      this.speakText("Voz cambiada con éxito. Soy tu copiloto de Gig Manager.")
+      this.speakText("¡Hola! Voz actualizada. Soy Gig IA, estoy aquí para ayudarte.")
     }
   }
 
   testSelectedVoice(event) {
     if (event) event.preventDefault()
     if (!this.selectedVoice) return
-    this.speakText("Hola, soy tu copiloto de Gig Manager. Todo el dinero entra al Fondo General y tus finanzas están al día.")
+    this.speakText("¡Hola! Soy Gig IA, tu compañero en Gig Manager. Estoy aquí para ayudarte con tus eventos, horarios y cuentas.")
   }
 
   toggleVoiceSettings(event) {
@@ -863,8 +866,9 @@ export default class extends Controller {
       utterance.lang = "es-ES"
     }
 
-    utterance.rate = 1.05
-    utterance.pitch = 1.0
+    // Cadencia cálida y conversacional (ni muy rápida ni robótica)
+    utterance.rate = 0.96
+    utterance.pitch = 1.04
 
     const highlightBubble = (active) => {
       if (bubble) {
