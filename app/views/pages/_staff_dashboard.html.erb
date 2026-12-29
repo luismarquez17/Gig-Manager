@@ -1,6 +1,6 @@
 <div style="max-width: 900px; margin: 0 auto; font-family: 'Inter', sans-serif;">
   <header style="margin-bottom: 20px;">
-    <h1 style="color: #0f172a; font-size: 2em; font-weight: 800; margin: 0;">Hola, <%= current_user.email.split('@').first.capitalize %> — Panel Agrupación</h1>
+    <h1 style="color: #0f172a; font-size: 2em; font-weight: 800; margin: 0;">Hola, <%= current_user.display_name %> — Panel Agrupación</h1>
     <p style="color: #64748b; margin-top: 6px;">Aquí están tus próximos eventos asignados. Puedes acceder al checklist para preparar la carga.</p>
   </header>
 
@@ -19,7 +19,7 @@
                     <div style="font-weight: 700; color: #0f172a;"><%= gig.client&.name || 'Cliente desconocido' %> — <span style="font-weight: 600; color: #64748b;"><%= gig.date&.strftime('%d %b %Y') %></span></div>
                     <div style="color: #94a3b8; font-size: 0.9em; margin-top: 6px;"><%= truncate(gig.details || '', length: 120) %></div>
                     <div style="margin-top: 8px; color: #475569; font-size: 0.85em;">
-                      Items: <%= gig.gig_items.map(&:quantity).sum %> • Cargados: <%= gig.gig_items.map(&:loaded_quantity).sum %>
+                      Items: <%= gig.gig_items.sum { |gi| gi.quantity.to_i } %> • Cargados: <%= gig.gig_items.sum { |gi| gi.loaded_quantity.to_i } %>
                     </div>
                   </div>
                   <div style="display:flex; gap:8px; align-items: center; flex-wrap: wrap;">
